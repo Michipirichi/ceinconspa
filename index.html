@@ -1,133 +1,290 @@
-/* Backend del taller (Google Apps Script, ligado a la hoja de cálculo).
-   Usuario y clave NO van aquí: se guardan en Propiedades del script. */
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taller</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{--navy:#14284b;--navy2:#1f3a68;--navy-ink:#e9eef8;--bg:#faf5e8;--card:#fffdf7;--field:#fffefc;--ink:#1b2437;--muted:#69718a;--line:#e5dcc4;--focus:#2f5fb3;
+--am:#f7e6b8;--amt:#6a4b00;--ve:#d8ecd5;--vet:#1d5230;--ro:#f6d9d5;--rot:#8a2a21;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141922;--card:#1c2330;--field:#212a3a;--ink:#ece8da;--muted:#9aa3b8;--line:#2c3547;--focus:#7aa2e6;--am:#4a3a12;--amt:#f1d78c;--ve:#1f3d2a;--vet:#a9dcb7;--ro:#4a2420;--rot:#f3b3ab}}
+:root[data-theme="dark"]{--bg:#141922;--card:#1c2330;--field:#212a3a;--ink:#ece8da;--muted:#9aa3b8;--line:#2c3547;--focus:#7aa2e6;--am:#4a3a12;--amt:#f1d78c;--ve:#1f3d2a;--vet:#a9dcb7;--ro:#4a2420;--rot:#f3b3ab}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#login{min-height:100%;display:grid;place-items:center;padding:24px}
+.login-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:36px 32px 32px;text-align:center}
+.logo{width:92px;height:92px;margin:0 auto 18px;display:block}
+.login-card h1{font-size:1.35rem;margin:0 0 4px}
+.login-card p{margin:0 0 24px;color:var(--muted);font-size:.95rem}
+.field{display:block;text-align:left;margin-bottom:12px}
+.field span{display:block;font-size:.88rem;font-weight:600;margin-bottom:4px}
+.field input,.field select,.field textarea,.in{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.in{width:auto;flex:1;min-width:120px}
+.btn{padding:11px 18px;border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--navy2)}.btn:disabled{opacity:.6;cursor:wait}
+.login-card .btn{width:100%;margin-top:8px}
+.err{color:#b3261e;font-size:.9rem;min-height:1.3em;margin:6px 0 0}
+@media (prefers-color-scheme:dark){.err{color:#ff9b93}}
+#app{height:100%;display:grid;grid-template-columns:270px 1fr}
+aside{background:var(--navy);color:var(--navy-ink);display:flex;flex-direction:column;min-height:0}
+.side-head{padding:22px 20px 10px}.side-head h2{margin:0;font-size:1.05rem}
+.nav{flex:1;padding:8px 10px}
+.nav button{width:100%;display:flex;align-items:center;justify-content:space-between;background:transparent;border:0;border-radius:10px;padding:12px;cursor:pointer;color:inherit;font-weight:600}
+.nav button:hover,.nav button[aria-current="true"]{background:rgba(255,255,255,.12)}
+.nav svg{width:16px;height:16px}
+.side-foot{padding:14px 20px 18px;border-top:1px solid rgba(255,255,255,.12)}
+.side-foot button{background:transparent;border:1px solid rgba(255,255,255,.3);color:inherit;border-radius:9px;padding:8px 14px;cursor:pointer}
+main{display:grid;place-items:center;padding:32px;overflow:auto}
+.center{width:100%;max-width:620px;text-align:center}
+.center .logo{width:132px;height:132px;margin-bottom:26px}
+.search{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 20px}
+.search input{flex:1;border:0;background:transparent;padding:10px 0;font-size:1.05rem;outline:none}
+.search .btn{border-radius:999px;padding:10px 22px}
+.hint{margin-top:14px;color:var(--muted);font-size:.92rem}
+.vista{width:100%;max-width:760px;align-self:start}
+.volver{background:transparent;border:0;color:var(--focus);cursor:pointer;padding:4px 0;font-weight:600}
+.tit{font-size:1.5rem;margin:10px 0 2px}.sub{margin:0 0 10px;color:var(--muted)}
+#lista{list-style:none;margin:14px 0 0;padding:0}
+#lista li{border-bottom:1px solid var(--line)}
+#lista button{width:100%;text-align:left;background:transparent;border:0;border-radius:10px;padding:12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#lista button:hover{background:var(--card)}
+.pat{font-weight:700;letter-spacing:.06em;font-size:1.05rem;display:block}.cli{font-size:.88rem;color:var(--muted);display:block}
+.b{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.b.am{background:var(--am);color:var(--amt)}.b.ve{background:var(--ve);color:var(--vet)}.b.ro{background:var(--ro);color:var(--rot)}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0}
+summary{cursor:pointer;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+summary .t{margin-left:auto;font-weight:700}
+.cuerpo{padding:6px 14px 14px;border-top:1px solid var(--line)}
+.fila{display:flex;justify-content:space-between;padding:3px 0}
+.notas{color:var(--muted);margin:8px 0}.pg{margin-top:10px;font-weight:600}
+.mini{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.lnk{background:transparent;border:0;color:var(--focus);cursor:pointer;padding:8px 0;font-weight:600}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:14px}.form .full{grid-column:1/-1}
+.chk{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+#aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;z-index:5}
+@media (max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{max-height:42vh}.form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#14284b"/><path d="M30 66 L50 30 L70 66 Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="56" r="6" fill="#fff"/></symbol></svg>
 
-var TABLAS = {
-  Clientes:   ['id','nombre'],
-  Vehiculos:  ['id','clienteId','patente','marca','modelo','anio'],
-  Arreglos:   ['id','vehiculoId','fecha','descripcion','neto','exento','iva','total','enDisputa','notas'],
-  Pagos:      ['id','arregloId','fecha','monto','medio','documento'],
-  Evidencias: ['id','arregloId','etiqueta','fecha','url']
-};
-var IVA = 0.19;
-var P = PropertiesService.getScriptProperties();
+<section id="login">
+  <form class="login-card" id="formLogin" autocomplete="off">
+    <svg class="logo" role="img" aria-label="Logo del taller"><use href="#logo"/></svg>
+    <h1>Bienvenido</h1><p>Ingresa para ver los registros del taller.</p>
+    <label class="field"><span>Usuario</span><input id="usr" required></label>
+    <label class="field"><span>Clave</span><input id="pwd" type="password" required></label>
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn" id="btnEntrar" type="submit">Entrar</button>
+  </form>
+</section>
 
-// Se ejecuta una sola vez, a mano: crea las pestañas y la carpeta de Drive.
-function preparar() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  P.setProperty('HOJA', ss.getId());
-  Object.keys(TABLAS).forEach(function (n) {
-    var h = ss.getSheetByName(n) || ss.insertSheet(n);
-    h.getRange(1, 1, 1, TABLAS[n].length).setValues([TABLAS[n]]).setFontWeight('bold');
-    h.setFrozenRows(1);
+<div id="app" hidden>
+  <aside>
+    <div class="side-head"><h2>Taller</h2></div>
+    <nav class="nav">
+      <button id="abrirPat" type="button"><span>Patentes</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="abrirNuevo" type="button"><span>Nuevo registro</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </nav>
+    <div class="side-foot"><button id="salir" type="button">Cerrar sesión</button></div>
+  </aside>
+  <main>
+    <div class="center" id="inicio">
+      <svg class="logo" role="img" aria-label="Logo del taller"><use href="#logo"/></svg>
+      <form class="search" id="formBuscar" role="search">
+        <input id="q" type="search" placeholder="Buscar por patente o nombre" aria-label="Buscar por patente o nombre" autocomplete="off">
+        <button class="btn" type="submit">Buscar</button>
+      </form>
+      <p class="hint">Escribe una patente o el nombre de un cliente.</p>
+    </div>
+
+    <section class="vista" id="vistaPat" hidden>
+      <button class="volver" id="volverIni" type="button">Volver al inicio</button>
+      <h1 class="tit">Patentes</h1>
+      <input class="in" id="fq" type="search" placeholder="Filtrar por patente o nombre" aria-label="Filtrar" style="width:100%;margin-top:8px">
+      <ul id="lista"></ul>
+      <p id="vacio" class="sub" hidden>No hay patentes que coincidan.</p>
+    </section>
+
+    <section class="vista" id="vistaFicha" hidden>
+      <button class="volver" id="volverPat" type="button">Volver a patentes</button>
+      <div id="fichaBox"></div>
+    </section>
+
+    <section class="vista" id="vistaNuevo" hidden>
+      <button class="volver" id="volverIni2" type="button">Volver al inicio</button>
+      <h1 class="tit">Nuevo registro</h1>
+      <p class="sub">Si el cliente o la patente ya existen, se reutilizan.</p>
+      <form class="form" id="formNuevo">
+        <label class="field"><span>Nombre del cliente</span><input id="nNombre" list="listaClientes" required></label>
+        <label class="field"><span>Patente</span><input id="nPat" required></label>
+        <label class="field"><span>Marca</span><input id="nMarca"></label>
+        <label class="field"><span>Modelo</span><input id="nModelo"></label>
+        <label class="field"><span>Año</span><input id="nAnio" type="number" min="1950" max="2100"></label>
+        <label class="field"><span>Fecha</span><input id="nFecha" type="date"></label>
+        <label class="field full"><span>Trabajo realizado</span><input id="nDesc" required></label>
+        <label class="field"><span>Costo neto</span><input id="nNeto" type="number" min="0" required></label>
+        <label class="chk" style="align-self:end"><input id="nExento" type="checkbox"> Exento de IVA</label>
+        <label class="field full"><span>Notas (opcional)</span><textarea id="nNotas" rows="2"></textarea></label>
+        <label class="field"><span>Pago recibido (opcional)</span><input id="nMonto" type="number" min="0"></label>
+        <label class="field"><span>Medio de pago</span><select id="nMedio"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></label>
+        <label class="field full"><span>N° de boleta, transacción o voucher</span><input id="nDoc"></label>
+        <div class="full"><button class="btn" id="btnGuardar" type="submit">Guardar</button></div>
+      </form>
+      <datalist id="listaClientes"></datalist>
+    </section>
+  </main>
+</div>
+<div id="aviso" role="status" hidden></div>
+
+<script>
+var API="https://script.google.com/macros/s/AKfycbxq9YAklPRm9ckc1H-HVcKJlVWeg4qFedcE5S91idPE7diFmK1ec5JIajzZzUTjCswu/exec";
+var D=null,cur=null,abiertos={},tAviso;
+var $=function(i){return document.getElementById(i)};
+function el(t,a,k){var e=document.createElement(t);for(var x in a||{}){if(x==="class")e.className=a[x];else if(x==="text")e.textContent=a[x];else e.setAttribute(x,a[x])}(k||[]).forEach(function(c){e.appendChild(c)});return e}
+function norm(s){return String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\s.\-·]/g,"")}
+function normPat(s){return String(s).toUpperCase().replace(/[\s.\-·]/g,"")}
+function uid(){return "i"+Math.random().toString(36).slice(2,10)}
+function peso(n){return "$"+Math.round(Number(n)||0).toLocaleString("es-CL")}
+function hoy(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function fechaTxt(s){var m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(s));return m?m[3]+"-"+m[2]+"-"+m[1]:String(s||"")}
+function si(x){return x===true||x==="TRUE"}
+function aviso(m){var a=$("aviso");a.textContent=m;a.hidden=false;clearTimeout(tAviso);tAviso=setTimeout(function(){a.hidden=true},4500)}
+function hacer(fn){return async function(ev){if(ev&&ev.preventDefault)ev.preventDefault();try{await fn(ev)}catch(e){if(e.message!=="sesion")aviso("No se pudo completar. Revisa tu conexión e intenta de nuevo.")}}}
+
+async function api(o){
+  o.token=sessionStorage.getItem("tk")||"";
+  var r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)});
+  var j=await r.json();
+  if(j.error==="sesion"){salir();aviso("La sesión venció. Ingresa de nuevo.");throw new Error("sesion")}
+  return j;
+}
+async function cargar(){var j=await api({accion:"listar"});if(!j.datos)throw new Error("datos");D=j.datos}
+async function guardarTabla(t,f){var j=await api({accion:"guardar",tabla:t,fila:f});if(j.error)throw new Error(j.error);return j}
+
+function cli(v){var c=D.Clientes.find(function(c){return String(c.id)===String(v.clienteId)});return c?c.nombre:"Sin nombre"}
+function arreglosDe(v){return D.Arreglos.filter(function(a){return String(a.vehiculoId)===String(v.id)}).sort(function(a,b){return String(b.fecha).localeCompare(String(a.fecha))})}
+function pagosDe(a){return D.Pagos.filter(function(p){return String(p.arregloId)===String(a.id)})}
+function pagado(a){return pagosDe(a).reduce(function(s,p){return s+(Number(p.monto)||0)},0)}
+function saldoV(v){return arreglosDe(v).reduce(function(s,a){return s+Math.max(0,(Number(a.total)||0)-pagado(a))},0)}
+
+function mostrar(v,a){
+  var m={inicio:"inicio",pat:"vistaPat",ficha:"vistaFicha",nuevo:"vistaNuevo"};
+  Object.keys(m).forEach(function(k){$(m[k]).hidden=k!==v});
+  $("abrirPat").setAttribute("aria-current",v==="pat"||v==="ficha"?"true":"false");
+  $("abrirNuevo").setAttribute("aria-current",v==="nuevo"?"true":"false");
+  if(v==="pat"){$("fq").value=a||"";pintar()}
+  if(v==="ficha"){cur=a;ficha()}
+  if(v==="nuevo")formNuevo(a);
+}
+
+function pintar(){
+  var f=norm($("fq").value),ul=$("lista"),n=0;ul.innerHTML="";
+  D.Vehiculos.slice().sort(function(a,b){return String(a.patente).localeCompare(String(b.patente))}).forEach(function(v){
+    if(f&&norm(v.patente).indexOf(f)<0&&norm(cli(v)).indexOf(f)<0)return;
+    var det=[v.marca,v.modelo].filter(Boolean).join(" ");
+    var b=el("button",{type:"button"},[el("span",{},[el("span",{class:"pat",text:v.patente}),el("span",{class:"cli",text:cli(v)+(det?", "+det:"")})])]);
+    var s=saldoV(v);if(s>0)b.appendChild(el("span",{class:"b am",text:"Debe "+peso(s)}));
+    b.addEventListener("click",function(){mostrar("ficha",v.id)});
+    ul.appendChild(el("li",{},[b]));n++;
   });
-  if (!P.getProperty('CARPETA')) {
-    P.setProperty('CARPETA', DriveApp.createFolder('Taller - evidencias').getId());
-  }
+  $("vacio").hidden=n>0;
 }
 
-function hoja(n) {
-  return SpreadsheetApp.openById(P.getProperty('HOJA')).getSheetByName(n);
-}
-
-function doGet() {
-  return ContentService.createTextOutput('ok');
-}
-
-function doPost(e) {
-  var r;
-  try {
-    var d = JSON.parse(e.postData.contents);
-    if (d.accion === 'login') r = login(d);
-    else if (sesionValida(d.token)) r = ejecutar(d);
-    else r = { error: 'sesion' };
-  } catch (err) {
-    r = { error: 'fallo' };
-  }
-  return ContentService.createTextOutput(JSON.stringify(r))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function login(d) {
-  var c = CacheService.getScriptCache();
-  var fallos = Number(c.get('fallos') || 0);
-  if (fallos >= 5) return { error: 'bloqueado' };           // 15 min tras 5 intentos
-  if (d.usuario === P.getProperty('USUARIO') && d.clave === P.getProperty('CLAVE')) {
-    var t = Utilities.getUuid() + Utilities.getUuid();
-    c.put('t_' + t, '1', 21600);                             // sesión de 6 horas
-    c.remove('fallos');
-    return { token: t };
-  }
-  c.put('fallos', String(fallos + 1), 900);
-  return { error: 'credenciales' };
-}
-
-function sesionValida(t) {
-  return !!t && CacheService.getScriptCache().get('t_' + t) === '1';
-}
-
-function ejecutar(d) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    if (d.accion === 'listar')  return listar();
-    if (d.accion === 'guardar') return guardar(d.tabla, d.fila);
-    if (d.accion === 'borrar')  return borrar(d.tabla, d.id);
-    if (d.accion === 'imagen')  return imagen(d);
-    return { error: 'accion' };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function listar() {
-  var tz = Session.getScriptTimeZone(), out = {};
-  Object.keys(TABLAS).forEach(function (n) {
-    var v = hoja(n).getDataRange().getValues(), h = v.shift();
-    out[n] = v.map(function (f) {
-      var o = {};
-      h.forEach(function (k, i) {
-        o[k] = f[i] instanceof Date ? Utilities.formatDate(f[i], tz, 'yyyy-MM-dd') : f[i];
-      });
-      return o;
-    });
+function ficha(){
+  var v=D.Vehiculos.find(function(x){return String(x.id)===String(cur)}),box=$("fichaBox");box.innerHTML="";
+  if(!v){mostrar("pat");return}
+  var det=[v.marca,v.modelo,v.anio].filter(Boolean).join(" "),s=saldoV(v);
+  box.appendChild(el("h1",{class:"tit",text:v.patente}));
+  box.appendChild(el("p",{class:"sub",text:cli(v)+(det?", "+det:"")}));
+  var fila=el("div",{class:"mini"});
+  if(s>0)fila.appendChild(el("span",{class:"b am",text:"Saldo pendiente "+peso(s)}));
+  var nb=el("button",{type:"button",class:"btn",text:"Nuevo arreglo"});
+  nb.addEventListener("click",function(){mostrar("nuevo",v)});fila.appendChild(nb);box.appendChild(fila);
+  var arr=arreglosDe(v);
+  if(!arr.length)box.appendChild(el("p",{class:"sub",text:"Aún no hay arreglos registrados."}));
+  arr.forEach(function(a){
+    var pg=pagosDe(a),pa=pagado(a),tot=Number(a.total)||0,ex=si(a.exento);
+    var est=tot>0&&pa>=tot?["ve","Pagado"]:pa>0?["am","Abonado"]:["am","Pendiente"];
+    var d=el("details");if(abiertos[a.id])d.open=true;
+    d.addEventListener("toggle",function(){abiertos[a.id]=d.open});
+    var sm=el("summary",{},[el("span",{text:fechaTxt(a.fecha)}),el("span",{text:a.descripcion}),el("span",{class:"b "+est[0],text:est[1]})]);
+    if(si(a.enDisputa))sm.appendChild(el("span",{class:"b ro",text:"En disputa"}));
+    sm.appendChild(el("span",{class:"t",text:peso(tot)}));d.appendChild(sm);
+    var c=el("div",{class:"cuerpo"});
+    [["Neto",peso(a.neto)],["IVA"+(ex?"":" (19 %)"),ex?"Exento":peso(a.iva)],["Total",peso(tot)],["Pagado",peso(pa)],["Saldo",peso(Math.max(0,tot-pa))]].forEach(function(r){c.appendChild(el("div",{class:"fila"},[el("span",{text:r[0]}),el("span",{text:r[1]})]))});
+    if(a.notas)c.appendChild(el("p",{class:"notas",text:a.notas}));
+    if(pg.length)c.appendChild(el("div",{class:"pg",text:"Pagos"}));
+    pg.forEach(function(p){c.appendChild(el("div",{class:"fila"},[el("span",{text:fechaTxt(p.fecha)+", "+p.medio+(p.documento!==""?", N° "+p.documento:"")}),el("span",{text:peso(p.monto)})]))});
+    var mo=el("input",{class:"in",type:"number",min:"1",placeholder:"Monto",required:"","aria-label":"Monto"});
+    var me=el("select",{class:"in","aria-label":"Medio de pago"},["Efectivo","Transferencia","Tarjeta"].map(function(x){return el("option",{text:x})}));
+    var dc=el("input",{class:"in",placeholder:"N° boleta o transacción","aria-label":"N° de boleta o transacción"});
+    var fm=el("form",{class:"mini"},[mo,me,dc,el("button",{class:"btn",type:"submit",text:"Agregar pago"})]);
+    fm.addEventListener("submit",hacer(async function(){
+      await guardarTabla("Pagos",{id:uid(),arregloId:a.id,fecha:hoy(),monto:Number(mo.value),medio:me.value,documento:dc.value.trim()});
+      await cargar();ficha();
+    }));
+    c.appendChild(fm);
+    var bd=el("button",{type:"button",class:"lnk",text:si(a.enDisputa)?"Quitar marca de disputa":"Marcar en disputa"});
+    bd.addEventListener("click",hacer(async function(){
+      await guardarTabla("Arreglos",Object.assign({},a,{enDisputa:!si(a.enDisputa)}));
+      await cargar();ficha();
+    }));
+    c.appendChild(bd);d.appendChild(c);box.appendChild(d);
   });
-  return { datos: out };
 }
 
-// Crea la fila si no existe el id; si existe, la reemplaza completa.
-function guardar(t, f) {
-  if (!TABLAS[t]) return { error: 'tabla' };
-  if (t === 'Arreglos') {                                    // IVA y total siempre los calcula el servidor
-    f.neto = Number(f.neto) || 0;
-    f.iva = f.exento ? 0 : Math.round(f.neto * IVA);
-    f.total = f.neto + f.iva;
-  }
-  f.id = f.id || Utilities.getUuid().slice(0, 8);
-  var h = hoja(t), cols = TABLAS[t], n = h.getLastRow();
-  var fila = cols.map(function (k) { return f[k] === undefined ? '' : f[k]; });
-  var ids = n > 1 ? h.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return r[0]; }) : [];
-  var i = ids.indexOf(f.id);
-  if (i >= 0) h.getRange(i + 2, 1, 1, cols.length).setValues([fila]);
-  else h.appendRow(fila);
-  return { id: f.id };
+function formNuevo(v){
+  $("formNuevo").reset();$("nFecha").value=hoy();
+  $("listaClientes").innerHTML="";
+  D.Clientes.forEach(function(c){$("listaClientes").appendChild(el("option",{value:c.nombre}))});
+  if(v){$("nNombre").value=cli(v);$("nPat").value=v.patente;$("nMarca").value=v.marca||"";$("nModelo").value=v.modelo||"";$("nAnio").value=v.anio||""}
 }
+$("formNuevo").addEventListener("submit",hacer(async function(){
+  var nom=$("nNombre").value.trim(),pat=normPat($("nPat").value);
+  if(!nom||!pat||!$("nDesc").value.trim()){aviso("Faltan el nombre, la patente o el trabajo.");return}
+  var b=$("btnGuardar");b.disabled=true;
+  try{
+    var c=D.Clientes.find(function(x){return norm(x.nombre)===norm(nom)});
+    var cid=c?c.id:uid();if(!c)await guardarTabla("Clientes",{id:cid,nombre:nom});
+    var v=D.Vehiculos.find(function(x){return normPat(x.patente)===pat});
+    var vid=v?v.id:uid();
+    if(!v)await guardarTabla("Vehiculos",{id:vid,clienteId:cid,patente:pat,marca:$("nMarca").value.trim(),modelo:$("nModelo").value.trim(),anio:$("nAnio").value});
+    var aid=uid(),fe=$("nFecha").value||hoy();
+    await guardarTabla("Arreglos",{id:aid,vehiculoId:vid,fecha:fe,descripcion:$("nDesc").value.trim(),neto:Number($("nNeto").value)||0,exento:$("nExento").checked,enDisputa:false,notas:$("nNotas").value.trim()});
+    var m=Number($("nMonto").value)||0;
+    if(m>0)await guardarTabla("Pagos",{id:uid(),arregloId:aid,fecha:fe,monto:m,medio:$("nMedio").value,documento:$("nDoc").value.trim()});
+    await cargar();abiertos[aid]=true;mostrar("ficha",vid);
+  }finally{b.disabled=false}
+}));
 
-function borrar(t, id) {
-  if (!TABLAS[t]) return { error: 'tabla' };
-  var h = hoja(t), n = h.getLastRow();
-  var ids = h.getRange(1, 1, n, 1).getValues().map(function (r) { return r[0]; });
-  var i = ids.indexOf(id);
-  if (i > 0) h.deleteRow(i + 1);
-  return { ok: true };
-}
-
-// Guarda la foto en Drive (privada) y deja el enlace en la hoja Evidencias.
-function imagen(d) {
-  var blob = Utilities.newBlob(Utilities.base64Decode(d.base64), d.mime, d.nombre);
-  var archivo = DriveApp.getFolderById(P.getProperty('CARPETA')).createFile(blob);
-  var r = guardar('Evidencias', {
-    arregloId: d.arregloId, etiqueta: d.etiqueta || '', fecha: d.fecha || '', url: archivo.getUrl()
-  });
-  r.url = archivo.getUrl();
-  return r;
-}
+async function entrar(){await cargar();$("login").hidden=true;$("app").hidden=false;mostrar("inicio");$("q").focus()}
+function salir(){sessionStorage.removeItem("tk");D=null;$("app").hidden=true;$("login").hidden=false;$("pwd").value="";$("q").value=""}
+$("formLogin").addEventListener("submit",async function(ev){
+  ev.preventDefault();var b=$("btnEntrar");
+  if(!$("usr").value.trim()||!$("pwd").value){$("err").textContent="Escribe tu usuario y tu clave.";return}
+  b.disabled=true;$("err").textContent="Verificando…";
+  try{
+    var j=await api({accion:"login",usuario:$("usr").value.trim(),clave:$("pwd").value});
+    if(j.token){sessionStorage.setItem("tk",j.token);$("err").textContent="";await entrar()}
+    else $("err").textContent=j.error==="bloqueado"?"Demasiados intentos. Espera 15 minutos.":"Usuario o clave incorrectos.";
+  }catch(e){$("err").textContent="No se pudo conectar. Revisa tu internet."}
+  b.disabled=false;
+});
+$("formBuscar").addEventListener("submit",function(ev){ev.preventDefault();mostrar("pat",$("q").value)});
+$("fq").addEventListener("input",pintar);
+$("abrirPat").addEventListener("click",function(){mostrar("pat")});
+$("abrirNuevo").addEventListener("click",function(){mostrar("nuevo")});
+["volverIni","volverIni2"].forEach(function(i){$(i).addEventListener("click",function(){mostrar("inicio")})});
+$("volverPat").addEventListener("click",function(){mostrar("pat")});
+$("salir").addEventListener("click",salir);
+if(sessionStorage.getItem("tk"))entrar().catch(function(){});
+</script>
+</body>
+</html>
