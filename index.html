@@ -6,7 +6,7 @@
 <title>Taller</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-:root{--navy:#14284b;--navy2:#1f3a68;--navy-ink:#e9eef8;--bg:#faf5e8;--card:#fffdf7;--field:#fffefc;--ink:#1b2437;--muted:#69718a;--line:#e5dcc4;--focus:#2f5fb3;
+:root{--navy:#14284b;--navy2:#1f3a68;--navy-ink:#e9eef8;--bg:#f0eee9;--card:#fcfbf8;--field:#fffffe;--ink:#1b2437;--muted:#69718a;--line:#dedbd2;--focus:#2f5fb3;
 --am:#f7e6b8;--amt:#6a4b00;--ve:#d8ecd5;--vet:#1d5230;--ro:#f6d9d5;--rot:#8a2a21;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141922;--card:#1c2330;--field:#212a3a;--ink:#ece8da;--muted:#9aa3b8;--line:#2c3547;--focus:#7aa2e6;--am:#4a3a12;--amt:#f1d78c;--ve:#1f3d2a;--vet:#a9dcb7;--ro:#4a2420;--rot:#f3b3ab}}
@@ -43,10 +43,14 @@ aside{background:var(--navy);color:var(--navy-ink);display:flex;flex-direction:c
 main{display:grid;place-items:center;padding:32px;overflow:auto}
 .center{width:100%;max-width:620px;text-align:center}
 .center .logo{width:132px;height:132px;margin-bottom:26px}
-.search{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 20px}
+.search{position:relative;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 20px}
 .search input{flex:1;border:0;background:transparent;padding:10px 0;font-size:1.05rem;outline:none}
 .search .btn{border-radius:999px;padding:10px 22px}
 .hint{margin-top:14px;color:var(--muted);font-size:.92rem}
+#sug{position:absolute;left:0;right:0;top:calc(100% + 6px);list-style:none;margin:0;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;text-align:left;z-index:4;box-shadow:0 8px 24px rgba(20,40,75,.12)}
+#sug li{padding:9px 14px;border-radius:12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#sug li[aria-selected="true"],#sug li:hover{background:var(--bg)}
+#sug li.ning{cursor:default;color:var(--muted)}#sug li.ning:hover{background:transparent}
 .vista{width:100%;max-width:760px;align-self:start}
 .volver{background:transparent;border:0;color:var(--focus);cursor:pointer;padding:4px 0;font-weight:600}
 .tit{font-size:1.5rem;margin:10px 0 2px}.sub{margin:0 0 10px;color:var(--muted)}
@@ -98,7 +102,8 @@ summary .t{margin-left:auto;font-weight:700}
     <div class="center" id="inicio">
       <svg class="logo" role="img" aria-label="Logo del taller"><use href="#logo"/></svg>
       <form class="search" id="formBuscar" role="search">
-        <input id="q" type="search" placeholder="Buscar por patente o nombre" aria-label="Buscar por patente o nombre" autocomplete="off">
+        <input id="q" type="search" placeholder="Buscar por patente o nombre" aria-label="Buscar por patente o nombre" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list">
+        <ul id="sug" role="listbox" hidden></ul>
         <button class="btn" type="submit">Buscar</button>
       </form>
       <p class="hint">Escribe una patente o el nombre de un cliente.</p>
@@ -179,6 +184,7 @@ function mostrar(v,a){
   Object.keys(m).forEach(function(k){$(m[k]).hidden=k!==v});
   $("abrirPat").setAttribute("aria-current",v==="pat"||v==="ficha"?"true":"false");
   $("abrirNuevo").setAttribute("aria-current",v==="nuevo"?"true":"false");
+  if(v==="inicio"){$("q").value="";$("sug").hidden=true}
   if(v==="pat"){$("fq").value=a||"";pintar()}
   if(v==="ficha"){cur=a;ficha()}
   if(v==="nuevo")formNuevo(a);
@@ -194,6 +200,7 @@ function pintar(){
     b.addEventListener("click",function(){mostrar("ficha",v.id)});
     ul.appendChild(el("li",{},[b]));n++;
   });
+  $("vacio").textContent=D.Vehiculos.length?"No hay patentes que coincidan.":"Aún no hay patentes registradas. Crea la primera en “Nuevo registro”.";
   $("vacio").hidden=n>0;
 }
 
@@ -202,7 +209,8 @@ function ficha(){
   if(!v){mostrar("pat");return}
   var det=[v.marca,v.modelo,v.anio].filter(Boolean).join(" "),s=saldoV(v);
   box.appendChild(el("h1",{class:"tit",text:v.patente}));
-  box.appendChild(el("p",{class:"sub",text:cli(v)+(det?", "+det:"")}));
+  var cn=numCli(v.clienteId);
+  box.appendChild(el("p",{class:"sub",text:(cn?"Cliente "+cn+", ":"")+cli(v)+(det?", "+det:"")}));
   var fila=el("div",{class:"mini"});
   if(s>0)fila.appendChild(el("span",{class:"b am",text:"Saldo pendiente "+peso(s)}));
   var nb=el("button",{type:"button",class:"btn",text:"Nuevo arreglo"});
@@ -240,6 +248,8 @@ function ficha(){
   });
 }
 
+function sigCli(){return D.Clientes.reduce(function(m,c){var n=parseInt(c.id,10);return isFinite(n)&&n>m?n:m},0)+1}
+function numCli(id){var n=parseInt(id,10);return isFinite(n)&&String(id)===String(n)?String(n).padStart(4,"0"):""}
 function formNuevo(v){
   $("formNuevo").reset();$("nFecha").value=hoy();
   $("listaClientes").innerHTML="";
@@ -252,7 +262,7 @@ $("formNuevo").addEventListener("submit",hacer(async function(){
   var b=$("btnGuardar");b.disabled=true;
   try{
     var c=D.Clientes.find(function(x){return norm(x.nombre)===norm(nom)});
-    var cid=c?c.id:uid();if(!c)await guardarTabla("Clientes",{id:cid,nombre:nom});
+    var cid=c?c.id:sigCli();if(!c)await guardarTabla("Clientes",{id:cid,nombre:nom});
     var v=D.Vehiculos.find(function(x){return normPat(x.patente)===pat});
     var vid=v?v.id:uid();
     if(!v)await guardarTabla("Vehiculos",{id:vid,clienteId:cid,patente:pat,marca:$("nMarca").value.trim(),modelo:$("nModelo").value.trim(),anio:$("nAnio").value});
@@ -277,9 +287,45 @@ $("formLogin").addEventListener("submit",async function(ev){
   }catch(e){$("err").textContent="No se pudo conectar. Revisa tu internet."}
   b.disabled=false;
 });
-$("formBuscar").addEventListener("submit",function(ev){ev.preventDefault();mostrar("pat",$("q").value)});
+var sugI=-1,sugL=[];
+function sugerir(){
+  var f=norm($("q").value),ul=$("sug");ul.innerHTML="";sugI=-1;sugL=[];
+  if(f&&D){
+    var emp=function(v){return norm(v.patente).indexOf(f)===0?0:1};
+    sugL=D.Vehiculos.filter(function(v){return norm(v.patente).indexOf(f)>=0||norm(cli(v)).indexOf(f)>=0})
+      .sort(function(a,b){return emp(a)-emp(b)||String(a.patente).localeCompare(String(b.patente))}).slice(0,8);
+    sugL.forEach(function(v,i){
+      var det=[v.marca,v.modelo].filter(Boolean).join(" "),s=saldoV(v);
+      var li=el("li",{role:"option",id:"s"+i,"aria-selected":"false"},[el("span",{},[el("span",{class:"pat",text:v.patente}),el("span",{class:"cli",text:cli(v)+(det?", "+det:"")})])]);
+      if(s>0)li.appendChild(el("span",{class:"b am",text:"Debe "+peso(s)}));
+      li.addEventListener("mousedown",function(ev){ev.preventDefault();mostrar("ficha",v.id)});
+      ul.appendChild(li);
+    });
+    if(!sugL.length)ul.appendChild(el("li",{class:"ning",text:"Sin coincidencias"}));
+  }
+  ul.hidden=!f;
+  $("q").setAttribute("aria-expanded",f?"true":"false");
+}
+function sugMarcar(i){
+  sugI=i;[].forEach.call($("sug").children,function(li,k){li.setAttribute("aria-selected",k===i?"true":"false")});
+  $("q").setAttribute("aria-activedescendant",i>=0?"s"+i:"");
+}
+$("q").addEventListener("input",sugerir);
+$("q").addEventListener("focus",sugerir);
+$("q").addEventListener("blur",function(){$("sug").hidden=true});
+$("q").addEventListener("keydown",function(ev){
+  if(ev.key==="ArrowDown"&&sugL.length){ev.preventDefault();sugMarcar((sugI+1)%sugL.length)}
+  else if(ev.key==="ArrowUp"&&sugL.length){ev.preventDefault();sugMarcar((sugI-1+sugL.length)%sugL.length)}
+  else if(ev.key==="Escape"){$("sug").hidden=true}
+});
+$("formBuscar").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  if(sugI>=0)mostrar("ficha",sugL[sugI].id);
+  else if(sugL.length===1)mostrar("ficha",sugL[0].id);
+  else mostrar("pat",$("q").value);
+});
 $("fq").addEventListener("input",pintar);
-$("abrirPat").addEventListener("click",function(){mostrar("pat")});
+$("abrirPat").addEventListener("click",function(){mostrar("pat");cargar().then(pintar).catch(function(){})});
 $("abrirNuevo").addEventListener("click",function(){mostrar("nuevo")});
 ["volverIni","volverIni2"].forEach(function(i){$(i).addEventListener("click",function(){mostrar("inicio")})});
 $("volverPat").addEventListener("click",function(){mostrar("pat")});
