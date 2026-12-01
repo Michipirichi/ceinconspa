@@ -1,5 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
+<!-- ÍNDICE DEL ARCHIVO (busca estos títulos con Ctrl+F)
+ ESTILOS (CSS): COLORES Y TEMAS, ACCESO, BARRA LATERAL Y PANTALLA PRINCIPAL, LISTAS Y FICHAS, CONTABILIDAD, IMPRESIÓN, PANTALLAS PEQUEÑAS
+ PANTALLAS (HTML): ACCESO, APLICACIÓN, INICIO, PATENTES, FICHA, CONTABILIDAD, NUEVO REGISTRO
+ PROGRAMA (JavaScript): CONFIGURACIÓN, ESTADO, UTILIDADES, CONEXIÓN CON EL SCRIPT, CONSULTAS DE DATOS, NAVEGACIÓN, LISTADO DE PATENTES,
+   FICHA, TRABAJOS/DOCUMENTOS/REPUESTOS, CONTABILIDAD (búsqueda, cálculo mensual, ingresos, mes y egresos), IMPRESIÓN, NUEVO REGISTRO,
+   ACCESO Y SESIÓN, BUSCADOR DE INICIO, EVENTOS
+ Para cambiar IVA, horas de sesión, medios de pago o categorías: sección CONFIGURACIÓN del programa. -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,6 +14,8 @@
 <link rel="icon" href="logo.png" type="image/png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
 <style>
+
+/* ===== COLORES Y TEMAS ===== */
 :root{--navy:#14284b;--navy2:#1f3a68;--navy-ink:#e9eef8;--bg:#f0eee9;--card:#fcfbf8;--field:#fffffe;--ink:#1b2437;--muted:#69718a;--line:#dedbd2;--focus:#2f5fb3;
 --am:#f7e6b8;--amt:#6a4b00;--ve:#d8ecd5;--vet:#1d5230;--ro:#f6d9d5;--rot:#8a2a21;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -18,6 +27,8 @@ body{background:var(--bg);color:var(--ink);font-family:"Figtree",system-ui,-appl
 [hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ===== ACCESO ===== */
 #login{min-height:100%;display:grid;place-items:center;padding:24px}
 .login-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:36px 32px 32px;text-align:center}
 .logo{height:92px;width:auto;max-width:100%;object-fit:contain;margin:0 auto 18px;display:block;border-radius:18px}
@@ -32,6 +43,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .login-card .btn{width:100%;margin-top:8px}
 .err{color:#b3261e;font-size:.9rem;min-height:1.3em;margin:6px 0 0}
 @media (prefers-color-scheme:dark){.err{color:#ff9b93}}
+
+/* ===== BARRA LATERAL Y PANTALLA PRINCIPAL ===== */
 #app{height:100%;display:grid;grid-template-columns:270px 1fr}
 aside{background:var(--navy);color:var(--navy-ink);display:flex;flex-direction:column;min-height:0}
 .side-head{padding:22px 20px 10px}.side-head h2{margin:0;font-size:1.05rem}
@@ -52,6 +65,8 @@ main{display:grid;place-items:center;padding:32px;overflow:auto}
 #sug li{padding:9px 14px;border-radius:12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
 #sug li[aria-selected="true"],#sug li:hover{background:var(--bg)}
 #sug li.ning{cursor:default;color:var(--muted)}#sug li.ning:hover{background:transparent}
+
+/* ===== LISTAS Y FICHAS ===== */
 .vista{width:100%;max-width:760px;align-self:start}
 .volver{background:transparent;border:0;color:var(--focus);cursor:pointer;padding:4px 0;font-weight:600}
 .tit{font-size:1.5rem;margin:10px 0 2px}.sub{margin:0 0 10px;color:var(--muted)}
@@ -75,7 +90,15 @@ summary .t{margin-left:auto;font-weight:700}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:14px}.form .full{grid-column:1/-1}
 .chk{display:flex;gap:8px;align-items:center;margin-bottom:12px}
 #aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;z-index:5}
+
+/* ===== CONTABILIDAD ===== */
+#sugC{position:absolute;left:0;right:0;top:calc(100% + 6px);list-style:none;margin:0;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:left;z-index:4;box-shadow:0 8px 24px rgba(20,40,75,.12)}
+#sugC li{padding:9px 14px;border-radius:10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#sugC li[aria-selected="true"],#sugC li:hover{background:var(--bg)}#sugC li.ning{cursor:default;color:var(--muted)}
+.bsq{position:relative;margin:10px 0}.tarj .fila.neg{font-weight:700;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
 .tarj{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0}
+
+/* ===== IMPRESIÓN ===== */
 #impr{display:none}
 @media print{
   body{background:#fff!important}
@@ -90,11 +113,14 @@ summary .t{margin-left:auto;font-weight:700}
   #impr .firma{margin-top:40px;display:grid;grid-template-columns:2fr 2fr 1fr;gap:24px}#impr .rc{grid-column:1/-1;font-weight:700}
   #impr .lin{border-top:1px solid #111;margin-top:34px;padding-top:4px;font-size:10pt}
 }
+
+/* ===== PANTALLAS PEQUEÑAS ===== */
 @media (max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{max-height:42vh}.form{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
+<!-- ===== ACCESO ===== -->
 <section id="login">
   <form class="login-card" id="formLogin" autocomplete="off">
     <img class="logo" src="logo.png" alt="Logo del taller">
@@ -106,6 +132,7 @@ summary .t{margin-left:auto;font-weight:700}
   </form>
 </section>
 
+<!-- ===== APLICACIÓN: BARRA LATERAL Y PANTALLAS ===== -->
 <div id="app" hidden>
   <aside>
     <div class="side-head"><h2>Taller</h2></div>
@@ -118,7 +145,8 @@ summary .t{margin-left:auto;font-weight:700}
     <div class="side-foot"><button id="salir" type="button">Cerrar sesión</button></div>
   </aside>
   <main>
-    <div class="center" id="inicio">
+    <!-- ===== INICIO ===== -->
+<div class="center" id="inicio">
       <img class="logo" src="logo.png" alt="Logo del taller">
       <form class="search" id="formBuscar" role="search">
         <input id="q" type="search" placeholder="Buscar por patente o nombre" aria-label="Buscar por patente o nombre" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list">
@@ -128,7 +156,8 @@ summary .t{margin-left:auto;font-weight:700}
       <p class="hint">Escribe una patente o el nombre de un cliente.</p>
     </div>
 
-    <section class="vista" id="vistaPat" hidden>
+    <!-- ===== PATENTES ===== -->
+<section class="vista" id="vistaPat" hidden>
       <button class="volver" id="volverIni" type="button">Volver al inicio</button>
       <h1 class="tit">Patentes</h1>
       <div class="mini"><input class="in" id="fq" type="search" placeholder="Filtrar por patente, nombre, marca o modelo" aria-label="Filtrar" style="flex:3"><select class="in" id="fm" aria-label="Modelo"><option value="">Todos los modelos</option></select></div>
@@ -136,19 +165,23 @@ summary .t{margin-left:auto;font-weight:700}
       <p id="vacio" class="sub" hidden>No hay patentes que coincidan.</p>
     </section>
 
-    <section class="vista" id="vistaFicha" hidden>
+    <!-- ===== FICHA ===== -->
+<section class="vista" id="vistaFicha" hidden>
       <button class="volver" id="volverPat" type="button">Volver a patentes</button>
       <div id="fichaBox"></div>
     </section>
 
-    <section class="vista" id="vistaCont" hidden>
+    <!-- ===== CONTABILIDAD ===== -->
+<section class="vista" id="vistaCont" hidden>
       <button class="volver" id="volverIni3" type="button">Volver al inicio</button>
       <h1 class="tit">Contabilidad</h1>
+      <div class="bsq"><input class="in" id="qC" type="search" placeholder="Buscar mes o N° de boleta, transacción o factura" aria-label="Buscar mes o documento" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugC" style="width:100%"><ul id="sugC" role="listbox" hidden></ul></div>
       <div class="mini"><button class="lnk" id="mesAnt" type="button">Mes anterior</button><input class="in" id="cMes" type="month" style="flex:0 1 180px" aria-label="Mes"><button class="lnk" id="mesSig" type="button">Mes siguiente</button></div>
       <div id="contBox"></div>
     </section>
 
-    <section class="vista" id="vistaNuevo" hidden>
+    <!-- ===== NUEVO REGISTRO ===== -->
+<section class="vista" id="vistaNuevo" hidden>
       <button class="volver" id="volverIni2" type="button">Volver al inicio</button>
       <h1 class="tit">Nuevo registro</h1>
       <p class="sub">Si el cliente o la patente ya existen, se reutilizan.</p>
@@ -178,7 +211,16 @@ summary .t{margin-left:auto;font-weight:700}
 
 <script>
 var API="https://script.google.com/macros/s/AKfycbxq9YAklPRm9ckc1H-HVcKJlVWeg4qFedcE5S91idPE7diFmK1ec5JIajzZzUTjCswu/exec";
+/* ===== CONFIGURACIÓN: cambia aquí estos valores ===== */
+var IVA=0.19;                 // 19 %
+var HORAS_SESION=10;          // duración de la sesión (el script acepta 1 h más)
+var MEDIOS=["Efectivo","Transferencia","Tarjeta"];
+var CATEGORIAS=["Repuestos","Herramientas","Arriendo","Cuentas básicas","Servicios de terceros","Otros"];
+
+/* ===== ESTADO DE LA PÁGINA ===== */
 var D=null,cur=null,abiertos={},tAviso;
+
+/* ===== UTILIDADES ===== */
 var $=function(i){return document.getElementById(i)};
 function el(t,a,k){var e=document.createElement(t);for(var x in a||{}){if(x==="class")e.className=a[x];else if(x==="text")e.textContent=a[x];else e.setAttribute(x,a[x])}(k||[]).forEach(function(c){e.appendChild(c)});return e}
 function norm(s){return String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\s.\-·]/g,"")}
@@ -191,6 +233,8 @@ function si(x){return x===true||x==="TRUE"}
 function aviso(m){var a=$("aviso");a.textContent=m;a.hidden=false;clearTimeout(tAviso);tAviso=setTimeout(function(){a.hidden=true},4500)}
 function hacer(fn){return async function(ev){if(ev&&ev.preventDefault)ev.preventDefault();try{await fn(ev)}catch(e){if(e.message!=="sesion")aviso("No se pudo completar. Revisa tu conexión e intenta de nuevo.")}}}
 
+
+/* ===== CONEXIÓN CON EL SCRIPT ===== */
 async function api(o){
   o.token=tok();
   var r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)});
@@ -201,12 +245,16 @@ async function api(o){
 async function cargar(){var j=await api({accion:"listar"});if(!j.datos)throw new Error("datos");D=j.datos}
 async function guardarTabla(t,f){var j=await api({accion:"guardar",tabla:t,fila:f});if(j.error)throw new Error(j.error);return j}
 
+
+/* ===== CONSULTAS DE DATOS ===== */
 function cli(v){var c=D.Clientes.find(function(c){return String(c.id)===String(v.clienteId)});return c?c.nombre:"Sin nombre"}
 function arreglosDe(v){return D.Arreglos.filter(function(a){return String(a.vehiculoId)===String(v.id)}).sort(function(a,b){return String(b.fecha).localeCompare(String(a.fecha))})}
 function pagosDe(a){return D.Pagos.filter(function(p){return String(p.arregloId)===String(a.id)})}
 function pagado(a){return pagosDe(a).reduce(function(s,p){return s+(Number(p.monto)||0)},0)}
 function saldoV(v){return arreglosDe(v).reduce(function(s,a){return s+Math.max(0,(Number(a.total)||0)-pagado(a))},0)}
 
+
+/* ===== NAVEGACIÓN ===== */
 function mostrar(v,a){
   var m={inicio:"inicio",pat:"vistaPat",ficha:"vistaFicha",nuevo:"vistaNuevo",cont:"vistaCont"};
   vistaAct=v;
@@ -222,6 +270,8 @@ function mostrar(v,a){
   if(v==="cont"){if(a&&a.pre)prefill=a.pre;contab()}
 }
 
+
+/* ===== LISTADO DE PATENTES ===== */
 function pintar(){
   var f=norm($("fq").value),ul=$("lista"),n=0,sel=$("fm"),c0=sel.value,ms={};ul.innerHTML="";
   D.Vehiculos.forEach(function(v){var m=[v.marca,v.modelo].filter(Boolean).join(" ");if(m)ms[m]=1});
@@ -240,6 +290,8 @@ function pintar(){
   $("vacio").hidden=n>0;
 }
 
+
+/* ===== FICHA DE UN VEHÍCULO ===== */
 function ficha(){
   var v=D.Vehiculos.find(function(x){return String(x.id)===String(cur)}),box=$("fichaBox");box.innerHTML="";
   if(!v){mostrar("pat");return}
@@ -270,7 +322,7 @@ function ficha(){
       c.appendChild(el("div",{class:"fila"},[el("span",{text:fechaTxt(p.fecha)+", "+p.medio+(p.documento!==""?", N° "+p.documento:"")}),el("span",{},[el("span",{text:peso(p.monto)}),x])]));
     });
     var mo=el("input",{class:"in",type:"number",min:"1",placeholder:"Monto",required:"","aria-label":"Monto"});
-    var me=el("select",{class:"in","aria-label":"Medio de pago"},["Efectivo","Transferencia","Tarjeta"].map(function(x){return el("option",{text:x})}));
+    var me=el("select",{class:"in","aria-label":"Medio de pago"},MEDIOS.map(function(x){return el("option",{text:x})}));
     var dc=el("input",{class:"in",placeholder:"N° boleta o transacción","aria-label":"N° de boleta o transacción"});
     var fm=el("form",{class:"mini"},[mo,me,dc,el("button",{class:"btn",type:"submit",text:"Agregar pago"})]);
     fm.addEventListener("submit",hacer(async function(){
@@ -291,6 +343,8 @@ function ficha(){
   });
 }
 
+
+/* ===== TRABAJOS, DOCUMENTOS Y REPUESTOS DE UNA CUENTA ===== */
 function trabajosDe(a){return (D.Trabajos||[]).filter(function(t){return String(t.arregloId)===String(a.id)}).sort(function(x,y){return String(x.fecha).localeCompare(String(y.fecha))})}
 function resumen(a){var t=trabajosDe(a);return t.length?t[0].descripcion+(t.length>1?" y "+(t.length-1)+" más":""):"Sin trabajos"}
 function btn(t,fn,k){var b=el("button",{type:"button",class:"lnk "+(k||""),text:t});b.addEventListener("click",hacer(async function(){await fn();await cargar();refrescar()}));return b}
@@ -326,7 +380,7 @@ function filaTrab(){
     el("input",{class:"in","data-k":"a",placeholder:"Aprobación del cliente (opcional)","aria-label":"Aprobación del cliente"})]));
 }
 function leerTrab(){return [].map.call($("nTrab").children,function(r){var g=function(k){return r.querySelector('[data-k="'+k+'"]').value.trim()};return {descripcion:g("d"),precio:Number(g("p"))||0,aprobacion:g("a")}}).filter(function(t){return t.descripcion&&t.precio>0})}
-var TTL=10*3600*1000;
+var TTL=HORAS_SESION*3600*1000;
 function tok(){try{var o=JSON.parse(localStorage.getItem("tk")||"null");if(o&&o.e>Date.now())return o.t}catch(e){}return ""}
 function guardarTok(t){try{localStorage.setItem("tk",JSON.stringify({t:t,e:Date.now()+TTL}))}catch(e){}}
 function borrarTok(){try{localStorage.removeItem("tk")}catch(e){}}
@@ -410,6 +464,8 @@ function costosUI(c,a){
   }));
   b.appendChild(f);d.appendChild(b);c.appendChild(d);
 }
+
+/* ===== CONTABILIDAD: AYUDAS GENERALES ===== */
 var vistaAct="inicio",prefill=null;
 function txtV(v){return [v.patente,cli(v),v.marca,v.modelo].map(norm).join("|")}
 function campo(t,i,k){return el("label",{class:"field"+(k?" "+k:"")},[el("span",{text:t}),i])}
@@ -429,6 +485,114 @@ function verBtn(e,cont){
   }));
   return vb;
 }
+/* ===== CONTABILIDAD: BÚSQUEDA DE MESES Y DOCUMENTOS ===== */
+var MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+var sugCL=[];
+function nombreMes(m){return MESES[+m.slice(5,7)-1]+" "+m.slice(0,4)}
+function mesTxt(m){return norm(nombreMes(m))+"|"+norm(m)+"|"+norm(m.slice(5)+"-"+m.slice(0,4))}
+function irMes(m,clave){if(clave)abiertos[clave]=true;$("cMes").value=m;mostrar("cont")}
+function mesesLista(){
+  var fs=[].concat(D.Pagos,D.IngresosManuales||[],D.Egresos||[]).map(function(x){return String(x.fecha).slice(0,7)}).filter(function(x){return /^\d{4}-\d\d$/.test(x)}).sort(),
+      fin=hoy().slice(0,7),ini=fs[0]||fin,out=[],y=+ini.slice(0,4),m=+ini.slice(5,7);
+  if(fs.length&&fs[fs.length-1]>fin)fin=fs[fs.length-1];
+  while((y+"-"+("0"+m).slice(-2))<=fin&&out.length<240){out.push(y+"-"+("0"+m).slice(-2));m++;if(m>12){m=1;y++}}
+  return out;
+}
+function docs(){
+  var L=[],V=function(id){return D.Vehiculos.find(function(v){return String(v.id)===String(id)})},A=function(id){return D.Arreglos.find(function(r){return String(r.id)===String(id)})};
+  D.Pagos.forEach(function(p){if(p.documento===""||p.documento==null)return;var ar=A(p.arregloId),v=ar&&V(ar.vehiculoId);if(!v)return;
+    L.push({n:p.documento,t:"Pago, N° "+p.documento,s:fechaTxt(p.fecha)+", "+v.patente+", "+cli(v),b:peso(p.monto),go:function(){abiertos[ar.id]=true;mostrar("ficha",v.id)}})});
+  (D.Costos||[]).forEach(function(x){if(x.documento===""||x.documento==null)return;var ar=A(x.arregloId),v=ar&&V(ar.vehiculoId);if(!v)return;
+    L.push({n:x.documento,t:(x.documentoTipo||"Documento")+" de repuesto, N° "+x.documento,s:v.patente+", "+x.descripcion,b:peso(x.monto),go:function(){abiertos[ar.id]=true;abiertos["c"+ar.id]=true;mostrar("ficha",v.id)}})});
+  (D.IngresosManuales||[]).forEach(function(i){if(i.documento===""||i.documento==null)return;
+    L.push({n:i.documento,t:"Ingreso manual, N° "+i.documento,s:fechaTxt(i.fecha)+", "+i.descripcion,b:peso(i.monto),go:function(){abiertos.ing=true;irMes(String(i.fecha).slice(0,7),"i"+i.id)}})});
+  (D.Egresos||[]).forEach(function(e){if(e.numero===""||e.numero==null)return;
+    L.push({n:e.numero,t:e.tipoDoc+", N° "+e.numero,s:fechaTxt(e.fecha)+", "+e.proveedor,b:peso(e.total),go:function(){irMes(String(e.fecha).slice(0,7),"e"+e.id)}})});
+  return L;
+}
+function buscarDocs(f){return docs().filter(function(d){return norm(d.n).indexOf(f)>=0}).slice(0,8)}
+function pintarSug(ul,L){
+  L.forEach(function(r,i){
+    var li=el("li",{role:"option",id:ul.id+i,"aria-selected":"false"},[el("span",{},[el("span",{class:"pat",text:r.t}),el("span",{class:"cli",text:r.s})])]);
+    if(r.b)li.appendChild(el("span",{class:"b am",text:r.b}));
+    li.addEventListener("mousedown",function(ev){ev.preventDefault();r.go()});
+    ul.appendChild(li);
+  });
+  if(!L.length)ul.appendChild(el("li",{class:"ning",text:"Sin coincidencias"}));
+}
+function sugerirC(){
+  var f=norm($("qC").value),ul=$("sugC");ul.innerHTML="";sugCL=[];
+  if(f&&D){
+    sugCL=mesesLista().filter(function(m){return mesTxt(m).indexOf(f)>=0}).reverse().slice(0,4).map(function(m){return {t:nombreMes(m),s:"Mes",b:"",go:function(){irMes(m)}}}).concat(buscarDocs(f).slice(0,6));
+    pintarSug(ul,sugCL);
+  }
+  ul.hidden=!f;
+}
+
+/* ===== CONTABILIDAD: CÁLCULO MENSUAL (ingresos, egresos, IVA y saldo a favor) ===== */
+function calcMeses(){
+  var R={},rem=0,ivaDe=function(m){return m-Math.round(m/(1+IVA))},
+      ex=function(id){var a=D.Arreglos.find(function(r){return String(r.id)===String(id)});return a&&si(a.exento)};
+  mesesLista().forEach(function(m){R[m]={ing:0,egr:0,deb:0,cred:0}});
+  D.Pagos.forEach(function(p){var r=R[String(p.fecha).slice(0,7)];if(!r)return;var mo=Number(p.monto)||0;r.ing+=mo;if(!ex(p.arregloId))r.deb+=ivaDe(mo)});
+  (D.IngresosManuales||[]).forEach(function(i){var r=R[String(i.fecha).slice(0,7)];if(!r)return;var mo=Number(i.monto)||0;r.ing+=mo;if(!si(i.exento))r.deb+=ivaDe(mo)});
+  (D.Egresos||[]).forEach(function(e){var r=R[String(e.fecha).slice(0,7)];if(!r)return;r.egr+=Number(e.total)||0;r.cred+=Number(e.iva)||0});
+  Object.keys(R).sort().forEach(function(m){var r=R[m],n=r.deb-r.cred-rem;r.rem=rem;r.pagar=Math.max(0,n);rem=n<0?-n:0;r.remSig=rem});
+  return R;
+}
+function historial(box,CM){
+  var d=el("details",{style:"margin:12px 0"}),b=el("div",{class:"cuerpo"});
+  d.appendChild(el("summary",{},[el("span",{text:"Historial mensual"})]));
+  Object.keys(CM).sort().reverse().forEach(function(m){
+    var r=CM[m],bt=el("button",{type:"button",class:"lnk",text:nombreMes(m)});bt.addEventListener("click",function(){irMes(m)});
+    b.appendChild(el("div",{class:"fila"},[bt,el("span",{text:"Ingresos "+peso(r.ing)+", egresos "+peso(r.egr)+", IVA a pagar "+peso(r.pagar)})]));
+  });
+  d.appendChild(b);box.appendChild(d);
+}
+
+/* ===== CONTABILIDAD: INGRESOS ===== */
+function formIngreso(box){
+  var d=el("details",{style:"margin:12px 0"}),b=el("div",{class:"cuerpo"}),fe=el("input",{type:"date",value:hoy()}),ds=el("input",{required:""}),
+      mo=el("input",{type:"number",min:"1",required:""}),me=el("select",{},opc(MEDIOS)),dc=el("input",{}),ex=el("input",{type:"checkbox"});
+  d.appendChild(el("summary",{},[el("span",{text:"Agregar ingreso manual (venta sin ficha de cliente)"})]));
+  var f=el("form",{class:"form"},[campo("Fecha",fe),campo("Descripción",ds),campo("Monto (IVA incluido)",mo),campo("Medio de pago",me),campo("N° de boleta o transacción",dc),
+    el("label",{class:"chk"},[ex,document.createTextNode(" Exento de IVA")]),el("div",{class:"full"},[el("button",{class:"btn",type:"submit",text:"Guardar ingreso"})])]);
+  f.addEventListener("submit",hacer(async function(){
+    var id=uid();
+    await guardarTabla("IngresosManuales",{id:id,fecha:fe.value||hoy(),descripcion:ds.value.trim(),monto:Number(mo.value)||0,medio:me.value,documento:dc.value.trim(),exento:ex.checked});
+    $("cMes").value=(fe.value||hoy()).slice(0,7);abiertos["i"+id]=true;abiertos.ing=true;await cargar();contab();
+  }));
+  b.appendChild(f);d.appendChild(b);box.appendChild(d);
+}
+function ingresosLista(box,mes){
+  var P=D.Pagos.filter(function(p){return String(p.fecha).slice(0,7)===mes}).sort(function(a,b){return String(b.fecha).localeCompare(String(a.fecha))}),
+      I=(D.IngresosManuales||[]).filter(function(i){return String(i.fecha).slice(0,7)===mes}),tot=0,d=el("details",{style:"margin:12px 0"}),b=el("div",{class:"cuerpo"});
+  P.concat(I).forEach(function(x){tot+=Number(x.monto)||0});
+  if(abiertos.ing)d.open=true;d.addEventListener("toggle",function(){abiertos.ing=d.open});
+  d.appendChild(el("summary",{},[el("span",{text:"Ingresos del mes ("+(P.length+I.length)+")"}),el("span",{class:"t",text:peso(tot)})]));
+  P.forEach(function(p){
+    var ar=D.Arreglos.find(function(r){return String(r.id)===String(p.arregloId)}),v=ar&&D.Vehiculos.find(function(x){return String(x.id)===String(ar.vehiculoId)}),der=[el("span",{text:peso(p.monto)})];
+    if(v){var bt=el("button",{type:"button",class:"lnk",text:"Abrir cuenta"});bt.addEventListener("click",function(){abiertos[ar.id]=true;mostrar("ficha",v.id)});der.push(bt)}
+    b.appendChild(el("div",{class:"fila"},[el("span",{text:fechaTxt(p.fecha)+", "+(v?v.patente+" "+cli(v):"Cuenta eliminada")+", "+p.medio+(p.documento!==""?", N° "+p.documento:"")}),el("span",{},der)]));
+  });
+  I.forEach(function(i){itemIngreso(b,i)});
+  if(!P.length&&!I.length)b.appendChild(el("p",{class:"sub",text:"Sin ingresos en este mes."}));
+  d.appendChild(b);box.appendChild(d);
+}
+function itemIngreso(b,i){
+  var k="i"+i.id,d=el("details"),c=el("div",{class:"cuerpo"});if(abiertos[k])d.open=true;d.addEventListener("toggle",function(){abiertos[k]=d.open});
+  d.appendChild(el("summary",{},[el("span",{text:fechaTxt(i.fecha)}),el("span",{text:i.descripcion+" (ingreso manual)"}),el("span",{class:"t",text:peso(i.monto)})]));
+  [["Medio de pago",i.medio],["N° de boleta o transacción",i.documento!==""?i.documento:"Sin número"],["IVA",si(i.exento)?"Exento":"Incluido"]].forEach(function(r){c.appendChild(el("div",{class:"fila"},[el("span",{text:r[0]}),el("span",{text:String(r[1])})]))});
+  c.appendChild(el("div",{class:"pg",text:"Documento"}));
+  adjuntar(c,{id:""},"",["Boleta","Comprobante","Otro"],i.id);
+  c.appendChild(el("div",{class:"acc"},[
+    btn("Editar",async function(){var ds=prompt("Descripción",i.descripcion);if(ds===null)return;var mo=prompt("Monto (IVA incluido)",i.monto);if(mo===null)return;var dc=prompt("N° de boleta o transacción",i.documento);if(dc===null)return;
+      await guardarTabla("IngresosManuales",Object.assign({},i,{descripcion:ds.trim(),monto:Number(mo)||0,documento:dc.trim()}))}),
+    btn("Eliminar",async function(){if(!confirm("¿Eliminar este ingreso?"))return;await borrarFila("IngresosManuales",i.id)},"pel")]));
+  d.appendChild(c);b.appendChild(d);
+}
+
+/* ===== CONTABILIDAD: PANTALLA DEL MES Y EGRESOS ===== */
 function contab(){
   var box=$("contBox"),E=D.Egresos||[];box.innerHTML="";
   if(!$("cMes").value)$("cMes").value=hoy().slice(0,7);
@@ -436,11 +600,14 @@ function contab(){
       del=E.filter(function(e){return String(e.fecha).slice(0,7)===mes}).sort(function(a,b){return String(b.fecha).localeCompare(String(a.fecha))});
   del.forEach(function(e){tot+=Number(e.total)||0;iva+=Number(e.iva)||0});
   E.forEach(function(e){pend+=Math.max(0,(Number(e.total)||0)-pagadoE(e))});
-  var rs=el("div",{class:"tarj"});
-  [["Egresos del mes",peso(tot)],["IVA de facturas de compra (a favor)",peso(iva)],["Pendiente con proveedores (todos los meses)",peso(pend)]].forEach(function(r){rs.appendChild(el("div",{class:"fila"},[el("span",{text:r[0]}),el("span",{text:r[1]})]))});
-  box.appendChild(rs);formEgreso(box);
+  var CM=calcMeses(),R=CM[mes]||{ing:0,egr:0,deb:0,cred:0,rem:0,pagar:0,remSig:0},rs=el("div",{class:"tarj"});
+  [["Ingresos (IVA incluido)",peso(R.ing)],["Egresos (IVA incluido)",peso(R.egr)],["Balance",peso(R.ing-R.egr)],["IVA de ventas (débito)",peso(R.deb)],["IVA de facturas de compra (crédito)",peso(R.cred)],["Saldo a favor del mes anterior",peso(R.rem)],["IVA estimado a pagar",peso(R.pagar),1],["Pendiente con proveedores (todos los meses)",peso(pend)]].forEach(function(r){rs.appendChild(el("div",{class:"fila"+(r[2]?" neg":"")},[el("span",{text:r[0]}),el("span",{text:r[1]})]))});
+  if(R.remSig>0)rs.appendChild(el("p",{class:"notas",text:"Saldo a favor que pasa al mes siguiente: "+peso(R.remSig)}));
+  rs.appendChild(el("p",{class:"notas",text:"Estimación para ordenarte; confirma los montos con tu contador."}));
+  box.appendChild(rs);formIngreso(box);ingresosLista(box,mes);formEgreso(box);
   if(!del.length)box.appendChild(el("p",{class:"sub",text:"No hay egresos registrados en este mes."}));
   del.forEach(function(e){itemEgreso(box,e)});
+  historial(box,CM);
 }
 function formEgreso(box){
   var pf=prefill||{},d=el("details",{style:"margin:12px 0"}),b=el("div",{class:"cuerpo"});
@@ -448,9 +615,9 @@ function formEgreso(box){
   d.appendChild(el("summary",{},[el("span",{text:"Agregar egreso (factura, boleta o gasto)"})]));
   var tp=el("select",{},opc(["Factura","Boleta de compra","Sin documento"])),fe=el("input",{type:"date",value:pf.fecha||hoy()}),
       pv=el("input",{value:pf.proveedor||""}),nu=el("input",{value:pf.numero||""}),
-      ct=el("select",{},opc(["Repuestos","Herramientas","Arriendo","Cuentas básicas","Servicios de terceros","Otros"])),
+      ct=el("select",{},opc(CATEGORIAS)),
       to=el("input",{type:"number",min:"1",required:""}),ex=el("input",{type:"checkbox"}),ve=el("input",{type:"date"}),no=el("input",{}),
-      pa=el("input",{type:"checkbox"}),me=el("select",{},opc(["Efectivo","Transferencia","Tarjeta"]));
+      pa=el("input",{type:"checkbox"}),me=el("select",{},opc(MEDIOS));
   var f=el("form",{class:"form"},[campo("Tipo de documento",tp),campo("Fecha",fe),campo("Proveedor",pv),campo("N° de documento",nu),campo("Categoría",ct),campo("Total (IVA incluido)",to),
     el("label",{class:"chk"},[ex,document.createTextNode(" Exenta de IVA")]),campo("Vencimiento (opcional)",ve),campo("Notas (opcional)",no,"full"),
     el("label",{class:"chk"},[pa,document.createTextNode(" Ya está pagada")]),campo("Medio de pago",me),
@@ -459,7 +626,7 @@ function formEgreso(box){
     var t=Number(to.value)||0,pr=pv.value.trim();
     if(!pr||t<=0){aviso("Faltan el proveedor o el total.");return}
     if(tp.value==="Factura"&&nu.value.trim()&&(D.Egresos||[]).some(function(e){return e.tipoDoc==="Factura"&&norm(e.proveedor)===norm(pr)&&norm(e.numero)===norm(nu.value)})&&!confirm("Ya hay una factura de este proveedor con ese número. ¿Guardarla igual?"))return;
-    var esF=tp.value==="Factura"&&!ex.checked,neto=esF?Math.round(t/1.19):t,id=uid();
+    var esF=tp.value==="Factura"&&!ex.checked,neto=esF?Math.round(t/(1+IVA)):t,id=uid();
     await guardarTabla("Egresos",{id:id,fecha:fe.value||hoy(),proveedor:pr,tipoDoc:tp.value,numero:nu.value.trim(),categoria:ct.value,total:t,iva:esF?t-neto:0,exenta:ex.checked,vencimiento:ve.value,notas:no.value.trim()});
     if(pa.checked)await guardarTabla("PagosEgresos",{id:uid(),egresoId:id,fecha:fe.value||hoy(),monto:t,medio:me.value});
     $("cMes").value=(fe.value||hoy()).slice(0,7);abiertos["e"+id]=true;await cargar();contab();
@@ -476,7 +643,7 @@ function itemEgreso(box,e){
   if(us.length)b.appendChild(el("p",{class:"notas",text:"Usada en: "+us.join("; ")}));
   b.appendChild(el("div",{class:"pg",text:"Pagos a proveedor"}));
   pagosE(e).forEach(function(p){b.appendChild(el("div",{class:"fila"},[el("span",{text:fechaTxt(p.fecha)+", "+p.medio}),el("span",{},[el("span",{text:peso(p.monto)}),btn("Quitar",async function(){if(!confirm("¿Quitar este pago?"))return;await borrarFila("PagosEgresos",p.id)})])]))});
-  var mo=el("input",{class:"in",type:"number",min:"1",placeholder:"Monto",required:"","aria-label":"Monto"}),me=el("select",{class:"in","aria-label":"Medio de pago"},opc(["Efectivo","Transferencia","Tarjeta"]));
+  var mo=el("input",{class:"in",type:"number",min:"1",placeholder:"Monto",required:"","aria-label":"Monto"}),me=el("select",{class:"in","aria-label":"Medio de pago"},opc(MEDIOS));
   var fm=el("form",{class:"mini"},[mo,me,el("button",{class:"btn",type:"submit",text:"Registrar pago"})]);
   fm.addEventListener("submit",hacer(async function(){await guardarTabla("PagosEgresos",{id:uid(),egresoId:e.id,fecha:hoy(),monto:Number(mo.value),medio:me.value});abiertos[k]=true;await cargar();contab()}));
   b.appendChild(fm);
@@ -486,11 +653,13 @@ function itemEgreso(box,e){
     btn("Editar",async function(){
       var p=prompt("Proveedor",e.proveedor);if(p===null)return;var n=prompt("N° de documento",e.numero);if(n===null)return;var t=prompt("Total (IVA incluido)",e.total);if(t===null)return;
       t=Number(t)||0;var esF=e.tipoDoc==="Factura"&&!si(e.exenta);
-      await guardarTabla("Egresos",Object.assign({},e,{proveedor:p.trim(),numero:n.trim(),total:t,iva:esF?t-Math.round(t/1.19):0}));
+      await guardarTabla("Egresos",Object.assign({},e,{proveedor:p.trim(),numero:n.trim(),total:t,iva:esF?t-Math.round(t/(1+IVA)):0}));
     }),
     btn("Eliminar",async function(){if(!confirm("¿Eliminar este egreso con sus pagos?"))return;await borrarFila("Egresos",e.id)},"pel")]));
   d.appendChild(b);box.appendChild(d);
 }
+
+/* ===== IMPRESIÓN DEL DETALLE ===== */
 function imprimir(a,v){
   var ts=trabajosDe(a),cs=(D.Costos||[]).filter(function(x){return String(x.arregloId)===String(a.id)}),pg=pagosDe(a),
       pa=pagado(a),tot=Number(a.total)||0,ex=si(a.exento),im=$("impr"),det=[v.marca,v.modelo,v.anio].filter(Boolean).join(" ");
@@ -510,9 +679,12 @@ function imprimir(a,v){
   im.appendChild(el("p",{class:"nota",text:"Documento informativo. No reemplaza a la boleta ni a la factura."}));
   window.print();
 }
+
+/* ===== NUEVO REGISTRO ===== */
 function sigCli(){return D.Clientes.reduce(function(m,c){var n=parseInt(c.id,10);return isFinite(n)&&n>m?n:m},0)+1}
 function numCli(id){var n=parseInt(id,10);return isFinite(n)&&String(id)===String(n)?String(n).padStart(4,"0"):""}
 function formNuevo(v){
+  $("nMedio").innerHTML="";opc(MEDIOS).forEach(function(o){$("nMedio").appendChild(o)});
   $("formNuevo").reset();$("nFecha").value=hoy();$("nTrab").innerHTML="";filaTrab();
   $("listaClientes").innerHTML="";
   D.Clientes.forEach(function(c){$("listaClientes").appendChild(el("option",{value:c.nombre}))});
@@ -537,6 +709,8 @@ $("formNuevo").addEventListener("submit",hacer(async function(){
   }finally{b.disabled=false}
 }));
 
+
+/* ===== ACCESO Y SESIÓN ===== */
 async function entrar(){await cargar();$("login").hidden=true;$("app").hidden=false;mostrar("inicio");$("q").focus()}
 function salir(){borrarTok();D=null;$("app").hidden=true;$("login").hidden=false;$("pwd").value="";$("q").value=""}
 $("formLogin").addEventListener("submit",async function(ev){
@@ -550,28 +724,25 @@ $("formLogin").addEventListener("submit",async function(ev){
   }catch(e){$("err").textContent="No se pudo conectar. Revisa tu internet."}
   b.disabled=false;
 });
+
+/* ===== BUSCADOR DE LA PANTALLA PRINCIPAL ===== */
 var sugI=-1,sugL=[];
 function sugerir(){
   var f=norm($("q").value),ul=$("sug");ul.innerHTML="";sugI=-1;sugL=[];
   if(f&&D){
     var emp=function(v){return norm(v.patente).indexOf(f)===0?0:1};
-    sugL=D.Vehiculos.filter(function(v){return txtV(v).indexOf(f)>=0})
-      .sort(function(a,b){return emp(a)-emp(b)||String(a.patente).localeCompare(String(b.patente))}).slice(0,8);
-    sugL.forEach(function(v,i){
-      var det=[v.marca,v.modelo].filter(Boolean).join(" "),s=saldoV(v);
-      var li=el("li",{role:"option",id:"s"+i,"aria-selected":"false"},[el("span",{},[el("span",{class:"pat",text:v.patente}),el("span",{class:"cli",text:cli(v)+(det?", "+det:"")})])]);
-      if(s>0)li.appendChild(el("span",{class:"b am",text:"Debe "+peso(s)}));
-      li.addEventListener("mousedown",function(ev){ev.preventDefault();mostrar("ficha",v.id)});
-      ul.appendChild(li);
-    });
-    if(!sugL.length)ul.appendChild(el("li",{class:"ning",text:"Sin coincidencias"}));
+    sugL=D.Vehiculos.filter(function(v){return txtV(v).indexOf(f)>=0}).sort(function(a,b){return emp(a)-emp(b)||String(a.patente).localeCompare(String(b.patente))}).slice(0,6).map(function(v){
+      var det=[v.marca,v.modelo].filter(Boolean).join(" "),sd=saldoV(v);
+      return {t:v.patente,s:cli(v)+(det?", "+det:""),b:sd>0?"Debe "+peso(sd):"",go:function(){mostrar("ficha",v.id)}};
+    }).concat(buscarDocs(f).slice(0,4));
+    pintarSug(ul,sugL);
   }
   ul.hidden=!f;
   $("q").setAttribute("aria-expanded",f?"true":"false");
 }
 function sugMarcar(i){
   sugI=i;[].forEach.call($("sug").children,function(li,k){li.setAttribute("aria-selected",k===i?"true":"false")});
-  $("q").setAttribute("aria-activedescendant",i>=0?"s"+i:"");
+  $("q").setAttribute("aria-activedescendant",i>=0?"sug"+i:"");
 }
 $("q").addEventListener("input",sugerir);
 $("q").addEventListener("focus",sugerir);
@@ -583,10 +754,12 @@ $("q").addEventListener("keydown",function(ev){
 });
 $("formBuscar").addEventListener("submit",function(ev){
   ev.preventDefault();
-  if(sugI>=0)mostrar("ficha",sugL[sugI].id);
-  else if(sugL.length===1)mostrar("ficha",sugL[0].id);
+  if(sugI>=0)sugL[sugI].go();
+  else if(sugL.length===1)sugL[0].go();
   else mostrar("pat",$("q").value);
 });
+
+/* ===== EVENTOS DE BOTONES Y CAMPOS ===== */
 $("fq").addEventListener("input",pintar);
 $("fm").addEventListener("change",pintar);
 $("abrirCont").addEventListener("click",function(){mostrar("cont")});
@@ -594,6 +767,10 @@ $("volverIni3").addEventListener("click",function(){mostrar("inicio")});
 $("mesAnt").addEventListener("click",function(){moverMes(-1)});
 $("mesSig").addEventListener("click",function(){moverMes(1)});
 $("cMes").addEventListener("change",contab);
+$("qC").addEventListener("input",sugerirC);
+$("qC").addEventListener("focus",sugerirC);
+$("qC").addEventListener("blur",function(){$("sugC").hidden=true});
+$("qC").addEventListener("keydown",function(ev){if(ev.key==="Enter"&&sugCL.length){ev.preventDefault();sugCL[0].go()}else if(ev.key==="Escape")$("sugC").hidden=true});
 $("abrirPat").addEventListener("click",function(){mostrar("pat");cargar().then(pintar).catch(function(){})});
 $("abrirNuevo").addEventListener("click",function(){mostrar("nuevo")});
 ["volverIni","volverIni2"].forEach(function(i){$(i).addEventListener("click",function(){mostrar("inicio")})});
