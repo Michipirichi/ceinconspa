@@ -437,10 +437,10 @@ function costosUI(c,a){
   d.appendChild(el("summary",{},[el("span",{text:"Repuestos y terceros (se suman al total)"}),el("span",{class:"t",text:cs.length?peso(tot):""})]));
   cs.forEach(function(x){
     b.appendChild(el("div",{class:"fila"},[el("span",{text:x.tipo+": "+x.descripcion+(x.proveedor?" ("+x.proveedor+")":"")+", "+(x.documentoTipo||"")+(x.documento!==""?" N° "+x.documento:"")}),el("span",{text:peso(x.monto)})]));
-    var eg=x.egresoId&&(D.Egresos||[]).find(function(e){return String(e.id)===String(x.egresoId)});
+    var eg=egresoDe(x);
     if(eg){
-      var cn=el("div",{}),ev=D.Evidencias.filter(function(z){return String(z.movId)===String(eg.id)})[0];
-      b.appendChild(el("div",{class:"fila"},[el("span",{text:"Factura "+(eg.numero!==""?"N° "+eg.numero+", ":"")+eg.proveedor}),el("span",{},ev?[verBtn(ev,cn)]:[el("span",{class:"sub",text:"Sin foto"})])]));b.appendChild(cn);
+      var cn=el("div",{}),evs=D.Evidencias.filter(function(z){return String(z.movId)===String(eg.id)});
+      b.appendChild(el("div",{class:"fila"},[el("span",{text:"Factura "+(eg.numero!==""?"N° "+eg.numero+", ":"")+eg.proveedor}),el("span",{},evs.length?evs.map(function(z){return verBtn(z,cn)}):[el("span",{class:"sub",text:"Sin foto"})])]));b.appendChild(cn);
     }else if(x.documentoTipo==="Factura"){
       var rb=el("button",{type:"button",class:"lnk",text:"Registrar factura"});
       rb.addEventListener("click",function(){mostrar("cont",{pre:{proveedor:x.proveedor||"",numero:x.documento,fecha:x.fecha}})});b.appendChild(rb);
@@ -455,7 +455,7 @@ function costosUI(c,a){
       mo=el("input",{class:"in",type:"number",min:"1",placeholder:"Monto cobrado (IVA incl.)",required:"","aria-label":"Monto"}),
       dt=el("select",{class:"in","aria-label":"Documento"},op(["Factura","Boleta","Sin documento"])),
       dn=el("input",{class:"in",placeholder:"N° documento","aria-label":"N° de documento"}),
-      fv=el("input",{class:"in",list:"listaFact",placeholder:"Vincular factura registrada","aria-label":"Vincular factura registrada"});
+      fv=el("input",{class:"in",list:"listaFact",placeholder:"Vincular factura (opcional, se enlaza sola por el N°)","aria-label":"Vincular factura registrada"});
   var f=el("form",{class:"mini"},[tp,ds,pv,mo,dt,dn,fv,el("button",{class:"btn",type:"submit",text:"Agregar ítem"})]);
   f.addEventListener("submit",hacer(async function(){
     var eg=(D.Egresos||[]).find(function(e){return etqE(e)===fv.value});
@@ -471,6 +471,19 @@ function txtV(v){return [v.patente,cli(v),v.marca,v.modelo].map(norm).join("|")}
 function campo(t,i,k){return el("label",{class:"field"+(k?" "+k:"")},[el("span",{text:t}),i])}
 function opc(l){return l.map(function(z){return el("option",{text:z})})}
 function etqE(e){return e.proveedor+", N° "+e.numero+" ("+fechaTxt(e.fecha)+")"}
+/* La factura de un repuesto se encuentra por vínculo explícito o, si no, por tener el mismo N° de factura */
+function egresoDe(x){
+  if(x.egresoId){var g=(D.Egresos||[]).find(function(e){return String(e.id)===String(x.egresoId)});if(g)return g}
+  if(x.documentoTipo!=="Factura"||x.documento===""||x.documento==null)return null;
+  var c=(D.Egresos||[]).filter(function(e){return e.tipoDoc==="Factura"&&norm(e.numero)===norm(x.documento)});
+  if(c.length>1&&x.proveedor){var p=c.filter(function(e){return norm(e.proveedor)===norm(x.proveedor)});if(p.length)c=p}
+  return c.length===1?c[0]:null;
+}
+async function subirArchivo(f,arregloId,costoId,mov,etq){
+  var x=await comprimir(f);
+  var j=await api({accion:"imagen",arregloId:arregloId||"",costoId:costoId||"",movId:mov||"",etiqueta:etq,fecha:hoy(),mime:x.mime,base64:x.base64,nombre:x.nombre});
+  if(j.error)throw new Error(j.error);
+}
 function pagosE(e){return (D.PagosEgresos||[]).filter(function(p){return String(p.egresoId)===String(e.id)})}
 function pagadoE(e){return pagosE(e).reduce(function(s,p){return s+(Number(p.monto)||0)},0)}
 function refrescar(){if(vistaAct==="cont")contab();else ficha()}
@@ -553,14 +566,17 @@ function historial(box,CM){
 /* ===== CONTABILIDAD: INGRESOS ===== */
 function formIngreso(box){
   var d=el("details",{style:"margin:12px 0"}),b=el("div",{class:"cuerpo"}),fe=el("input",{type:"date",value:hoy()}),ds=el("input",{required:""}),
-      mo=el("input",{type:"number",min:"1",required:""}),me=el("select",{},opc(MEDIOS)),dc=el("input",{}),ex=el("input",{type:"checkbox"});
+      mo=el("input",{type:"number",min:"1",required:""}),me=el("select",{},opc(MEDIOS)),dc=el("input",{}),ex=el("input",{type:"checkbox"}),ar=el("input",{type:"file",accept:"image/*,application/pdf"});
   d.appendChild(el("summary",{},[el("span",{text:"Agregar ingreso manual (venta sin ficha de cliente)"})]));
   var f=el("form",{class:"form"},[campo("Fecha",fe),campo("Descripción",ds),campo("Monto (IVA incluido)",mo),campo("Medio de pago",me),campo("N° de boleta o transacción",dc),
-    el("label",{class:"chk"},[ex,document.createTextNode(" Exento de IVA")]),el("div",{class:"full"},[el("button",{class:"btn",type:"submit",text:"Guardar ingreso"})])]);
+    el("label",{class:"chk"},[ex,document.createTextNode(" Exento de IVA")]),campo("Foto o PDF de la boleta (opcional)",ar,"full"),
+    el("div",{class:"full"},[el("button",{class:"btn",type:"submit",text:"Guardar ingreso"})])]);
   f.addEventListener("submit",hacer(async function(){
     var id=uid();
     await guardarTabla("IngresosManuales",{id:id,fecha:fe.value||hoy(),descripcion:ds.value.trim(),monto:Number(mo.value)||0,medio:me.value,documento:dc.value.trim(),exento:ex.checked});
-    $("cMes").value=(fe.value||hoy()).slice(0,7);abiertos["i"+id]=true;abiertos.ing=true;await cargar();contab();
+    var sub="";
+    if(ar.files[0]){aviso("Subiendo documento…");try{await subirArchivo(ar.files[0],"","",id,"Boleta")}catch(er){sub="El ingreso se guardó, pero no se pudo subir el archivo (los PDF pueden pesar hasta 4 MB). Adjúntalo desde el ingreso."}}
+    $("cMes").value=(fe.value||hoy()).slice(0,7);abiertos["i"+id]=true;abiertos.ing=true;await cargar();contab();if(sub)aviso(sub);
   }));
   b.appendChild(f);d.appendChild(b);box.appendChild(d);
 }
@@ -617,10 +633,11 @@ function formEgreso(box){
       pv=el("input",{value:pf.proveedor||""}),nu=el("input",{value:pf.numero||""}),
       ct=el("select",{},opc(CATEGORIAS)),
       to=el("input",{type:"number",min:"1",required:""}),ex=el("input",{type:"checkbox"}),ve=el("input",{type:"date"}),no=el("input",{}),
-      pa=el("input",{type:"checkbox"}),me=el("select",{},opc(MEDIOS));
+      pa=el("input",{type:"checkbox"}),me=el("select",{},opc(MEDIOS)),ar=el("input",{type:"file",accept:"image/*,application/pdf"});
   var f=el("form",{class:"form"},[campo("Tipo de documento",tp),campo("Fecha",fe),campo("Proveedor",pv),campo("N° de documento",nu),campo("Categoría",ct),campo("Total (IVA incluido)",to),
     el("label",{class:"chk"},[ex,document.createTextNode(" Exenta de IVA")]),campo("Vencimiento (opcional)",ve),campo("Notas (opcional)",no,"full"),
     el("label",{class:"chk"},[pa,document.createTextNode(" Ya está pagada")]),campo("Medio de pago",me),
+    campo("Foto o PDF del documento (opcional)",ar,"full"),
     el("div",{class:"full"},[el("button",{class:"btn",type:"submit",text:"Guardar egreso"})])]);
   f.addEventListener("submit",hacer(async function(){
     var t=Number(to.value)||0,pr=pv.value.trim();
@@ -629,7 +646,9 @@ function formEgreso(box){
     var esF=tp.value==="Factura"&&!ex.checked,neto=esF?Math.round(t/(1+IVA)):t,id=uid();
     await guardarTabla("Egresos",{id:id,fecha:fe.value||hoy(),proveedor:pr,tipoDoc:tp.value,numero:nu.value.trim(),categoria:ct.value,total:t,iva:esF?t-neto:0,exenta:ex.checked,vencimiento:ve.value,notas:no.value.trim()});
     if(pa.checked)await guardarTabla("PagosEgresos",{id:uid(),egresoId:id,fecha:fe.value||hoy(),monto:t,medio:me.value});
-    $("cMes").value=(fe.value||hoy()).slice(0,7);abiertos["e"+id]=true;await cargar();contab();
+    var sub="";
+    if(ar.files[0]){aviso("Subiendo documento…");try{await subirArchivo(ar.files[0],"","",id,tp.value==="Factura"?"Factura":"Boleta de compra")}catch(er){sub="El egreso se guardó, pero no se pudo subir el archivo (los PDF pueden pesar hasta 4 MB). Adjúntalo desde el egreso."}}
+    $("cMes").value=(fe.value||hoy()).slice(0,7);abiertos["e"+id]=true;await cargar();contab();if(sub)aviso(sub);
   }));
   b.appendChild(f);d.appendChild(b);box.appendChild(d);
 }
@@ -639,7 +658,7 @@ function itemEgreso(box,e){
   d.appendChild(el("summary",{},[el("span",{text:fechaTxt(e.fecha)}),el("span",{text:e.proveedor+(e.numero!==""?" N° "+e.numero:"")}),el("span",{class:"b "+est[0],text:est[1]}),el("span",{class:"t",text:peso(tot)})]));
   [["Documento",e.tipoDoc],["Categoría",e.categoria],[Number(e.iva)>0?"IVA a favor":"IVA",Number(e.iva)>0?peso(e.iva):"Sin crédito"],["Pagado",peso(pa)],["Saldo",peso(Math.max(0,tot-pa))]].concat(e.vencimiento?[["Vence",fechaTxt(e.vencimiento)]]:[]).forEach(function(r){b.appendChild(el("div",{class:"fila"},[el("span",{text:r[0]}),el("span",{text:r[1]})]))});
   if(e.notas)b.appendChild(el("p",{class:"notas",text:e.notas}));
-  var us=(D.Costos||[]).filter(function(x){return String(x.egresoId)===String(e.id)}).map(function(x){var ar=D.Arreglos.find(function(r){return String(r.id)===String(x.arregloId)}),ve=ar&&D.Vehiculos.find(function(v){return String(v.id)===String(ar.vehiculoId)});return ve?ve.patente+", "+fechaTxt(ar.fecha):""}).filter(Boolean);
+  var us=(D.Costos||[]).filter(function(x){var g=egresoDe(x);return g&&String(g.id)===String(e.id)}).map(function(x){var ar=D.Arreglos.find(function(r){return String(r.id)===String(x.arregloId)}),ve=ar&&D.Vehiculos.find(function(v){return String(v.id)===String(ar.vehiculoId)});return ve?ve.patente+", "+fechaTxt(ar.fecha):""}).filter(Boolean);
   if(us.length)b.appendChild(el("p",{class:"notas",text:"Usada en: "+us.join("; ")}));
   b.appendChild(el("div",{class:"pg",text:"Pagos a proveedor"}));
   pagosE(e).forEach(function(p){b.appendChild(el("div",{class:"fila"},[el("span",{text:fechaTxt(p.fecha)+", "+p.medio}),el("span",{},[el("span",{text:peso(p.monto)}),btn("Quitar",async function(){if(!confirm("¿Quitar este pago?"))return;await borrarFila("PagosEgresos",p.id)})])]))});
