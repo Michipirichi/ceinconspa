@@ -20,7 +20,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 #login{min-height:100%;display:grid;place-items:center;padding:24px}
 .login-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:36px 32px 32px;text-align:center}
-.logo{height:92px;width:auto;max-width:100%;object-fit:contain;margin:0 auto 18px;display:block}
+.logo{height:92px;width:auto;max-width:100%;object-fit:contain;margin:0 auto 18px;display:block;border-radius:18px}
 .login-card h1{font-size:1.35rem;margin:0 0 4px}
 .login-card p{margin:0 0 24px;color:var(--muted);font-size:.95rem}
 .field{display:block;text-align:left;margin-bottom:12px}
@@ -43,7 +43,7 @@ aside{background:var(--navy);color:var(--navy-ink);display:flex;flex-direction:c
 .side-foot button{background:transparent;border:1px solid rgba(255,255,255,.3);color:inherit;border-radius:9px;padding:8px 14px;cursor:pointer}
 main{display:grid;place-items:center;padding:32px;overflow:auto}
 .center{width:100%;max-width:620px;text-align:center}
-.center .logo{height:132px;width:auto;margin-bottom:26px}
+.center .logo{height:132px;width:auto;margin-bottom:26px;border-radius:26px}
 .search{position:relative;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 20px}
 .search input{flex:1;border:0;background:transparent;padding:10px 0;font-size:1.05rem;outline:none}
 .search .btn{border-radius:999px;padding:10px 22px}
@@ -69,7 +69,9 @@ summary .t{margin-left:auto;font-weight:700}
 .fila{display:flex;justify-content:space-between;padding:3px 0}
 .notas{color:var(--muted);margin:8px 0}.pg{margin-top:10px;font-weight:600}
 .mini{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.lnk{background:transparent;border:0;color:var(--focus);cursor:pointer;padding:8px 0;font-weight:600}
+.lnk{background:var(--card);border:1px solid var(--line);border-radius:9px;color:var(--focus);cursor:pointer;padding:6px 12px;font-weight:600}
+.lnk:hover{border-color:var(--focus)}.lnk.pel{color:var(--rot);background:var(--ro);border-color:transparent}
+.acc{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.fila .lnk{margin-left:10px}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:14px}.form .full{grid-column:1/-1}
 .chk{display:flex;gap:8px;align-items:center;margin-bottom:12px}
 #aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;z-index:5}
@@ -165,7 +167,7 @@ function aviso(m){var a=$("aviso");a.textContent=m;a.hidden=false;clearTimeout(t
 function hacer(fn){return async function(ev){if(ev&&ev.preventDefault)ev.preventDefault();try{await fn(ev)}catch(e){if(e.message!=="sesion")aviso("No se pudo completar. Revisa tu conexión e intenta de nuevo.")}}}
 
 async function api(o){
-  o.token=sessionStorage.getItem("tk")||"";
+  o.token=tok();
   var r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)});
   var j=await r.json();
   if(j.error==="sesion"){salir();aviso("La sesión venció. Ingresa de nuevo.");throw new Error("sesion")}
@@ -233,8 +235,7 @@ function ficha(){
     if(pg.length)c.appendChild(el("div",{class:"pg",text:"Pagos"}));
     pg.forEach(function(p){
       var x=btn("Quitar",async function(){if(!confirm("¿Quitar este pago?"))return;await borrarFila("Pagos",p.id)});
-      c.appendChild(el("div",{class:"fila"},[el("span",{text:fechaTxt(p.fecha)+", "+p.medio+(p.documento!==""?", N° "+p.documento:"")}),el("span",{text:peso(p.monto)})]));
-      c.appendChild(x);
+      c.appendChild(el("div",{class:"fila"},[el("span",{text:fechaTxt(p.fecha)+", "+p.medio+(p.documento!==""?", N° "+p.documento:"")}),el("span",{},[el("span",{text:peso(p.monto)}),x])]));
     });
     var mo=el("input",{class:"in",type:"number",min:"1",placeholder:"Monto",required:"","aria-label":"Monto"});
     var me=el("select",{class:"in","aria-label":"Medio de pago"},["Efectivo","Transferencia","Tarjeta"].map(function(x){return el("option",{text:x})}));
@@ -244,23 +245,23 @@ function ficha(){
       await guardarTabla("Pagos",{id:uid(),arregloId:a.id,fecha:hoy(),monto:Number(mo.value),medio:me.value,documento:dc.value.trim()});
       await cargar();ficha();
     }));
-    c.appendChild(fm);
+    c.appendChild(fm);docsUI(c,a);costosUI(c,a);
     var bd=el("button",{type:"button",class:"lnk",text:si(a.enDisputa)?"Quitar marca de disputa":"Marcar en disputa"});
     bd.addEventListener("click",hacer(async function(){
       await guardarTabla("Arreglos",Object.assign({},a,{enDisputa:!si(a.enDisputa)}));
       await cargar();ficha();
     }));
-    c.appendChild(bd);
-    c.appendChild(btn(ex?"Quitar exención de IVA":"Marcar exento de IVA",async function(){await guardarTabla("Arreglos",Object.assign({},a,{exento:!ex}))}));
-    c.appendChild(btn("Editar notas",async function(){var t=prompt("Notas",a.notas||"");if(t===null)return;await guardarTabla("Arreglos",Object.assign({},a,{notas:t.trim()}))}));
-    c.appendChild(btn("Eliminar cuenta",async function(){if(!confirm("¿Eliminar esta cuenta con todos sus trabajos y pagos?"))return;await borrarFila("Arreglos",a.id)}));
-    d.appendChild(c);box.appendChild(d);
+    var ac=el("div",{class:"acc"});ac.appendChild(bd);
+    ac.appendChild(btn(ex?"Quitar exención de IVA":"Marcar exento de IVA",async function(){await guardarTabla("Arreglos",Object.assign({},a,{exento:!ex}))}));
+    ac.appendChild(btn("Editar notas",async function(){var t=prompt("Notas",a.notas||"");if(t===null)return;await guardarTabla("Arreglos",Object.assign({},a,{notas:t.trim()}))}));
+    ac.appendChild(btn("Eliminar cuenta",async function(){if(!confirm("¿Eliminar esta cuenta con todos sus trabajos y pagos?"))return;await borrarFila("Arreglos",a.id)},"pel"));
+    c.appendChild(ac);d.appendChild(c);box.appendChild(d);
   });
 }
 
 function trabajosDe(a){return (D.Trabajos||[]).filter(function(t){return String(t.arregloId)===String(a.id)}).sort(function(x,y){return String(x.fecha).localeCompare(String(y.fecha))})}
 function resumen(a){var t=trabajosDe(a);return t.length?t[0].descripcion+(t.length>1?" y "+(t.length-1)+" más":""):"Sin trabajos"}
-function btn(t,fn){var b=el("button",{type:"button",class:"lnk",text:t});b.addEventListener("click",hacer(async function(){await fn();await cargar();ficha()}));return b}
+function btn(t,fn,k){var b=el("button",{type:"button",class:"lnk "+(k||""),text:t});b.addEventListener("click",hacer(async function(){await fn();await cargar();ficha()}));return b}
 async function borrarFila(t,id){var j=await api({accion:"borrar",tabla:t,id:id});if(j.error)throw new Error(j.error)}
 function trabajosUI(c,a){
   c.appendChild(el("div",{class:"pg",text:"Trabajos"}));
@@ -293,6 +294,79 @@ function filaTrab(){
     el("input",{class:"in","data-k":"a",placeholder:"Aprobación del cliente (opcional)","aria-label":"Aprobación del cliente"})]));
 }
 function leerTrab(){return [].map.call($("nTrab").children,function(r){var g=function(k){return r.querySelector('[data-k="'+k+'"]').value.trim()};return {descripcion:g("d"),precio:Number(g("p"))||0,aprobacion:g("a")}}).filter(function(t){return t.descripcion&&t.precio>0})}
+var TTL=10*3600*1000;
+function tok(){try{var o=JSON.parse(localStorage.getItem("tk")||"null");if(o&&o.e>Date.now())return o.t}catch(e){}return ""}
+function guardarTok(t){try{localStorage.setItem("tk",JSON.stringify({t:t,e:Date.now()+TTL}))}catch(e){}}
+function borrarTok(){try{localStorage.removeItem("tk")}catch(e){}}
+function b64blob(b,m){var s=atob(b),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Blob([u],{type:m})}
+function comprimir(file){
+  return new Promise(function(ok,no){
+    if(file.type==="application/pdf"){
+      if(file.size>4e6)return no(new Error("pdf"));
+      var fr=new FileReader();fr.onload=function(){ok({mime:file.type,base64:fr.result.split(",")[1],nombre:file.name})};fr.onerror=no;fr.readAsDataURL(file);return;
+    }
+    var img=new Image(),u=URL.createObjectURL(file);
+    img.onload=function(){
+      var k=Math.min(1,1600/Math.max(img.width,img.height)),cv=document.createElement("canvas");
+      cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
+      var cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);
+      URL.revokeObjectURL(u);
+      ok({mime:"image/jpeg",base64:cv.toDataURL("image/jpeg",0.8).split(",")[1],nombre:file.name.replace(/\.\w+$/,"")+".jpg"});
+    };
+    img.onerror=function(){no(new Error("img"))};
+    img.src=u;
+  });
+}
+function adjuntar(c,a,costoId,etqs){
+  D.Evidencias.filter(function(e){return String(e.arregloId)===String(a.id)&&String(e.costoId||"")===String(costoId||"")}).forEach(function(e){
+    var cont=el("div",{}),vb=el("button",{type:"button",class:"lnk",text:"Ver"});
+    vb.addEventListener("click",hacer(async function(){
+      var j=await api({accion:"ver",id:e.id});if(j.error)throw new Error("x");
+      var u=URL.createObjectURL(b64blob(j.base64,j.mime));
+      if(j.mime==="application/pdf"){window.open(u,"_blank")}
+      else{cont.innerHTML="";cont.appendChild(el("img",{src:u,alt:e.etiqueta,style:"max-width:100%;border-radius:8px;margin:8px 0"}))}
+    }));
+    c.appendChild(el("div",{class:"fila"},[el("span",{text:e.etiqueta+", "+fechaTxt(e.fecha)}),el("span",{},[vb,btn("Quitar",async function(){if(!confirm("¿Quitar este documento de la lista?"))return;await borrarFila("Evidencias",e.id)})])]));
+    c.appendChild(cont);
+  });
+  var se=el("select",{class:"in","aria-label":"Tipo de documento"},etqs.map(function(z){return el("option",{text:z})})),
+      fi=el("input",{type:"file",accept:"image/*,application/pdf",required:"","aria-label":"Archivo"});
+  var fm=el("form",{class:"mini"},[se,fi,el("button",{class:"btn",type:"submit",text:"Adjuntar"})]);
+  fm.addEventListener("submit",hacer(async function(){
+    var f=fi.files[0];if(!f)return;
+    aviso("Subiendo…");
+    var x;try{x=await comprimir(f)}catch(er){aviso("No se pudo leer el archivo (los PDF pueden pesar hasta 4 MB).");return}
+    var j=await api({accion:"imagen",arregloId:a.id,costoId:costoId||"",etiqueta:se.value,fecha:hoy(),mime:x.mime,base64:x.base64,nombre:x.nombre});
+    if(j.error)throw new Error(j.error);
+    await cargar();ficha();
+  }));
+  c.appendChild(fm);
+}
+function docsUI(c,a){c.appendChild(el("div",{class:"pg",text:"Documentos"}));adjuntar(c,a,"",["Boleta","Comprobante de transferencia","Voucher de tarjeta","Foto del vehículo","Otro"])}
+function costosUI(c,a){
+  var cs=(D.Costos||[]).filter(function(x){return String(x.arregloId)===String(a.id)}),k="c"+a.id,
+      tot=cs.reduce(function(s,x){return s+(Number(x.monto)||0)},0),d=el("details",{style:"margin-top:14px"}),b=el("div",{class:"cuerpo"});
+  if(abiertos[k])d.open=true;d.addEventListener("toggle",function(){abiertos[k]=d.open});
+  d.appendChild(el("summary",{},[el("span",{text:"Repuestos y terceros"}),el("span",{class:"t",text:cs.length?peso(tot):""})]));
+  cs.forEach(function(x){
+    b.appendChild(el("div",{class:"fila"},[el("span",{text:x.tipo+": "+x.descripcion+(x.proveedor?" ("+x.proveedor+")":"")+", "+(x.documentoTipo||"")+(x.documento!==""?" N° "+x.documento:"")}),el("span",{text:peso(x.monto)})]));
+    adjuntar(b,a,x.id,["Factura","Boleta de compra","Otro"]);
+    b.appendChild(el("div",{class:"acc"},[btn("Quitar ítem",async function(){if(!confirm("¿Quitar este ítem?"))return;await borrarFila("Costos",x.id)},"pel")]));
+  });
+  var op=function(l){return l.map(function(z){return el("option",{text:z})})},
+      tp=el("select",{class:"in","aria-label":"Tipo"},op(["Repuesto","Trabajo de tercero"])),
+      ds=el("input",{class:"in",placeholder:"Descripción",required:"","aria-label":"Descripción"}),
+      pv=el("input",{class:"in",placeholder:"Proveedor","aria-label":"Proveedor"}),
+      mo=el("input",{class:"in",type:"number",min:"1",placeholder:"Monto (IVA incl.)",required:"","aria-label":"Monto"}),
+      dt=el("select",{class:"in","aria-label":"Documento"},op(["Factura","Boleta","Sin documento"])),
+      dn=el("input",{class:"in",placeholder:"N° documento","aria-label":"N° de documento"});
+  var f=el("form",{class:"mini"},[tp,ds,pv,mo,dt,dn,el("button",{class:"btn",type:"submit",text:"Agregar ítem"})]);
+  f.addEventListener("submit",hacer(async function(){
+    await guardarTabla("Costos",{id:uid(),arregloId:a.id,tipo:tp.value,descripcion:ds.value.trim(),proveedor:pv.value.trim(),monto:Number(mo.value),documentoTipo:dt.value,documento:dn.value.trim(),fecha:hoy()});
+    abiertos[k]=true;await cargar();ficha();
+  }));
+  b.appendChild(f);d.appendChild(b);c.appendChild(d);
+}
 function sigCli(){return D.Clientes.reduce(function(m,c){var n=parseInt(c.id,10);return isFinite(n)&&n>m?n:m},0)+1}
 function numCli(id){var n=parseInt(id,10);return isFinite(n)&&String(id)===String(n)?String(n).padStart(4,"0"):""}
 function formNuevo(v){
@@ -321,14 +395,14 @@ $("formNuevo").addEventListener("submit",hacer(async function(){
 }));
 
 async function entrar(){await cargar();$("login").hidden=true;$("app").hidden=false;mostrar("inicio");$("q").focus()}
-function salir(){sessionStorage.removeItem("tk");D=null;$("app").hidden=true;$("login").hidden=false;$("pwd").value="";$("q").value=""}
+function salir(){borrarTok();D=null;$("app").hidden=true;$("login").hidden=false;$("pwd").value="";$("q").value=""}
 $("formLogin").addEventListener("submit",async function(ev){
   ev.preventDefault();var b=$("btnEntrar");
   if(!$("usr").value.trim()||!$("pwd").value){$("err").textContent="Escribe tu usuario y tu clave.";return}
   b.disabled=true;$("err").textContent="Verificando…";
   try{
     var j=await api({accion:"login",usuario:$("usr").value.trim(),clave:$("pwd").value});
-    if(j.token){sessionStorage.setItem("tk",j.token);$("err").textContent="";await entrar()}
+    if(j.token){guardarTok(j.token);$("err").textContent="";await entrar()}
     else $("err").textContent=j.error==="bloqueado"?"Demasiados intentos. Espera 15 minutos.":"Usuario o clave incorrectos.";
   }catch(e){$("err").textContent="No se pudo conectar. Revisa tu internet."}
   b.disabled=false;
@@ -378,7 +452,7 @@ $("volverPat").addEventListener("click",function(){mostrar("pat")});
 $("abrirIni").addEventListener("click",function(){mostrar("inicio")});
 $("nMas").addEventListener("click",filaTrab);
 $("salir").addEventListener("click",salir);
-if(sessionStorage.getItem("tk"))entrar().catch(function(){});
+if(tok())entrar().catch(function(){});
 </script>
 </body>
 </html>
