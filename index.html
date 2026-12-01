@@ -75,6 +75,18 @@ summary .t{margin-left:auto;font-weight:700}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:14px}.form .full{grid-column:1/-1}
 .chk{display:flex;gap:8px;align-items:center;margin-bottom:12px}
 #aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;z-index:5}
+#impr{display:none}
+@media print{
+  body{background:#fff!important}
+  body>*{display:none!important}
+  body>#impr{display:block!important;background:#fff;color:#111;padding:24px;font-size:12pt}
+  #impr .cab{display:flex;align-items:center;gap:16px;border-bottom:2px solid #14284b;padding-bottom:12px;margin-bottom:14px}
+  #impr .cab img{height:64px;width:auto;border-radius:10px}
+  #impr h1{font-size:18pt;margin:0}#impr h2{font-size:12pt;margin:18px 0 6px;border-bottom:1px solid #bbb}
+  #impr table{width:100%;border-collapse:collapse}#impr td{padding:4px 0;vertical-align:top}#impr td+td{text-align:right;white-space:nowrap}
+  #impr .tot td{font-weight:700;border-top:1px solid #111;padding-top:8px}
+  #impr .nota{margin-top:22px;font-size:10pt;color:#555}
+}
 @media (max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{max-height:42vh}.form{grid-template-columns:1fr}}
 </style>
 </head>
@@ -149,6 +161,7 @@ summary .t{margin-left:auto;font-weight:700}
     </section>
   </main>
 </div>
+<div id="impr"></div>
 <div id="aviso" role="status" hidden></div>
 
 <script>
@@ -251,7 +264,7 @@ function ficha(){
       await guardarTabla("Arreglos",Object.assign({},a,{enDisputa:!si(a.enDisputa)}));
       await cargar();ficha();
     }));
-    var ac=el("div",{class:"acc"});ac.appendChild(bd);
+    var ac=el("div",{class:"acc"}),pb=el("button",{type:"button",class:"lnk",text:"Imprimir detalle"});pb.addEventListener("click",function(){imprimir(a,v)});ac.appendChild(pb);ac.appendChild(bd);
     ac.appendChild(btn(ex?"Quitar exención de IVA":"Marcar exento de IVA",async function(){await guardarTabla("Arreglos",Object.assign({},a,{exento:!ex}))}));
     ac.appendChild(btn("Editar notas",async function(){var t=prompt("Notas",a.notas||"");if(t===null)return;await guardarTabla("Arreglos",Object.assign({},a,{notas:t.trim()}))}));
     ac.appendChild(btn("Eliminar cuenta",async function(){if(!confirm("¿Eliminar esta cuenta con todos sus trabajos y pagos?"))return;await borrarFila("Arreglos",a.id)},"pel"));
@@ -347,7 +360,7 @@ function costosUI(c,a){
   var cs=(D.Costos||[]).filter(function(x){return String(x.arregloId)===String(a.id)}),k="c"+a.id,
       tot=cs.reduce(function(s,x){return s+(Number(x.monto)||0)},0),d=el("details",{style:"margin-top:14px"}),b=el("div",{class:"cuerpo"});
   if(abiertos[k])d.open=true;d.addEventListener("toggle",function(){abiertos[k]=d.open});
-  d.appendChild(el("summary",{},[el("span",{text:"Repuestos y terceros"}),el("span",{class:"t",text:cs.length?peso(tot):""})]));
+  d.appendChild(el("summary",{},[el("span",{text:"Repuestos y terceros (se suman al total)"}),el("span",{class:"t",text:cs.length?peso(tot):""})]));
   cs.forEach(function(x){
     b.appendChild(el("div",{class:"fila"},[el("span",{text:x.tipo+": "+x.descripcion+(x.proveedor?" ("+x.proveedor+")":"")+", "+(x.documentoTipo||"")+(x.documento!==""?" N° "+x.documento:"")}),el("span",{text:peso(x.monto)})]));
     adjuntar(b,a,x.id,["Factura","Boleta de compra","Otro"]);
@@ -357,7 +370,7 @@ function costosUI(c,a){
       tp=el("select",{class:"in","aria-label":"Tipo"},op(["Repuesto","Trabajo de tercero"])),
       ds=el("input",{class:"in",placeholder:"Descripción",required:"","aria-label":"Descripción"}),
       pv=el("input",{class:"in",placeholder:"Proveedor","aria-label":"Proveedor"}),
-      mo=el("input",{class:"in",type:"number",min:"1",placeholder:"Monto (IVA incl.)",required:"","aria-label":"Monto"}),
+      mo=el("input",{class:"in",type:"number",min:"1",placeholder:"Monto cobrado (IVA incl.)",required:"","aria-label":"Monto"}),
       dt=el("select",{class:"in","aria-label":"Documento"},op(["Factura","Boleta","Sin documento"])),
       dn=el("input",{class:"in",placeholder:"N° documento","aria-label":"N° de documento"});
   var f=el("form",{class:"mini"},[tp,ds,pv,mo,dt,dn,el("button",{class:"btn",type:"submit",text:"Agregar ítem"})]);
@@ -366,6 +379,24 @@ function costosUI(c,a){
     abiertos[k]=true;await cargar();ficha();
   }));
   b.appendChild(f);d.appendChild(b);c.appendChild(d);
+}
+function imprimir(a,v){
+  var ts=trabajosDe(a),cs=(D.Costos||[]).filter(function(x){return String(x.arregloId)===String(a.id)}),pg=pagosDe(a),
+      pa=pagado(a),tot=Number(a.total)||0,ex=si(a.exento),im=$("impr"),det=[v.marca,v.modelo,v.anio].filter(Boolean).join(" ");
+  im.innerHTML="";
+  function tabla(t,f){var tb=el("table",{});f.forEach(function(r){tb.appendChild(el("tr",{class:r[2]||""},[el("td",{text:r[0]}),el("td",{text:r[1]})]))});if(t)im.appendChild(el("h2",{text:t}));im.appendChild(tb)}
+  im.appendChild(el("div",{class:"cab"},[el("img",{src:"logo.png",alt:""}),el("div",{},[el("h1",{text:"Detalle de cuenta"}),el("div",{text:"Fecha: "+fechaTxt(a.fecha)})])]));
+  im.appendChild(el("div",{text:"Cliente: "+cli(v)}));
+  im.appendChild(el("div",{text:"Vehículo: "+v.patente+(det?", "+det:"")}));
+  tabla("Trabajos",ts.map(function(t){return [t.descripcion,peso(t.precio)]}));
+  if(cs.length)tabla("Repuestos y trabajos de terceros",cs.map(function(x){return [x.tipo+": "+x.descripcion,peso(x.monto)]}));
+  tabla("",[["Total"+(ex?" (exento de IVA)":" (IVA incluido)"),peso(tot),"tot"]]);
+  var est=tot>0&&pa>=tot?"Pagado":pa>0?"Abonado":"Pendiente";
+  var f2=pg.map(function(p){return [fechaTxt(p.fecha)+", "+p.medio,peso(p.monto)]});
+  f2.push(["Total pagado",peso(pa),"tot"]);f2.push(["Saldo por pagar",peso(Math.max(0,tot-pa)),"tot"]);
+  tabla("Pagos y saldo (estado: "+est+")",f2);
+  im.appendChild(el("p",{class:"nota",text:"Documento informativo. No reemplaza a la boleta ni a la factura."}));
+  window.print();
 }
 function sigCli(){return D.Clientes.reduce(function(m,c){var n=parseInt(c.id,10);return isFinite(n)&&n>m?n:m},0)+1}
 function numCli(id){var n=parseInt(id,10);return isFinite(n)&&String(id)===String(n)?String(n).padStart(4,"0"):""}
