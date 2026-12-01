@@ -2,10 +2,10 @@
 <html lang="es">
 <!-- ÍNDICE DEL ARCHIVO (busca estos títulos con Ctrl+F)
  ESTILOS (CSS): COLORES Y TEMAS, ACCESO, BARRA LATERAL Y PANTALLA PRINCIPAL, LISTAS Y FICHAS, CONTABILIDAD, IMPRESIÓN, PANTALLAS PEQUEÑAS
- PANTALLAS (HTML): ACCESO, APLICACIÓN, INICIO, PATENTES, FICHA, CONTABILIDAD, NUEVO REGISTRO
+ PANTALLAS (HTML): ACCESO, APLICACIÓN, INICIO, PATENTES, FICHA, CONTABILIDAD, INVENTARIO, NUEVO REGISTRO
  PROGRAMA (JavaScript): CONFIGURACIÓN, ESTADO, UTILIDADES, CONEXIÓN CON EL SCRIPT, CONSULTAS DE DATOS, NAVEGACIÓN, LISTADO DE PATENTES,
    FICHA, TRABAJOS/DOCUMENTOS/REPUESTOS, CONTABILIDAD (búsqueda, cálculo mensual, ingresos, etapa C: por cobrar y pagar, gastos fijos y exportar, mes y egresos), IMPRESIÓN, NUEVO REGISTRO,
-   ACCESO Y SESIÓN, BUSCADOR DE INICIO, EVENTOS
+   INVENTARIO, ACCESO Y SESIÓN, BUSCADOR DE INICIO, EVENTOS
  Para cambiar IVA, horas de sesión, medios de pago o categorías: sección CONFIGURACIÓN del programa. -->
 <head>
 <meta charset="utf-8">
@@ -141,6 +141,7 @@ summary .t{margin-left:auto;font-weight:700}
       <button id="abrirPat" type="button"><span>Patentes</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button id="abrirNuevo" type="button"><span>Nuevo registro</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <button id="abrirCont" type="button"><span>Contabilidad</span></button>
+      <button id="abrirInv" type="button"><span>Inventario</span></button>
     </nav>
     <div class="side-foot"><button id="salir" type="button">Cerrar sesión</button></div>
   </aside>
@@ -178,6 +179,14 @@ summary .t{margin-left:auto;font-weight:700}
       <div class="bsq"><input class="in" id="qC" type="search" placeholder="Buscar mes o N° de boleta, transacción o factura" aria-label="Buscar mes o documento" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugC" style="width:100%"><ul id="sugC" role="listbox" hidden></ul></div>
       <div class="mini"><button class="lnk" id="mesAnt" type="button">Mes anterior</button><input class="in" id="cMes" type="month" style="flex:0 1 180px" aria-label="Mes"><button class="lnk" id="mesSig" type="button">Mes siguiente</button></div>
       <div id="contBox"></div>
+    </section>
+
+    <!-- ===== INVENTARIO ===== -->
+<section class="vista" id="vistaInv" hidden>
+      <button class="volver" id="volverIni4" type="button">Volver al inicio</button>
+      <h1 class="tit">Inventario</h1>
+      <div class="mini"><input class="in" id="qI" type="search" placeholder="Buscar por nombre o código de barras (también puedes escanear)" aria-label="Buscar artículo" autocomplete="off" style="flex:3"><label class="chk" style="margin:0"><input id="soloBajo" type="checkbox"> Solo stock bajo</label></div>
+      <div id="invBox"></div>
     </section>
 
     <!-- ===== NUEVO REGISTRO ===== -->
@@ -256,18 +265,20 @@ function saldoV(v){return arreglosDe(v).reduce(function(s,a){return s+Math.max(0
 
 /* ===== NAVEGACIÓN ===== */
 function mostrar(v,a){
-  var m={inicio:"inicio",pat:"vistaPat",ficha:"vistaFicha",nuevo:"vistaNuevo",cont:"vistaCont"};
+  var m={inicio:"inicio",pat:"vistaPat",ficha:"vistaFicha",nuevo:"vistaNuevo",cont:"vistaCont",inv:"vistaInv"};
   vistaAct=v;
   Object.keys(m).forEach(function(k){$(m[k]).hidden=k!==v});
   $("abrirIni").setAttribute("aria-current",v==="inicio"?"true":"false");
   $("abrirPat").setAttribute("aria-current",v==="pat"||v==="ficha"?"true":"false");
   $("abrirNuevo").setAttribute("aria-current",v==="nuevo"?"true":"false");
   $("abrirCont").setAttribute("aria-current",v==="cont"?"true":"false");
+  $("abrirInv").setAttribute("aria-current",v==="inv"?"true":"false");
   if(v==="inicio"){$("q").value="";$("sug").hidden=true}
   if(v==="pat"){$("fq").value=a||"";$("fm").value="";pintar()}
   if(v==="ficha"){cur=a;ficha()}
   if(v==="nuevo")formNuevo(a);
   if(v==="cont"){if(a&&a.pre)prefill=a.pre;contab()}
+  if(v==="inv"){inventario();$("qI").focus()}
 }
 
 
@@ -493,7 +504,7 @@ async function subirArchivo(f,arregloId,costoId,mov,etq){
 }
 function pagosE(e){return (D.PagosEgresos||[]).filter(function(p){return String(p.egresoId)===String(e.id)})}
 function pagadoE(e){return pagosE(e).reduce(function(s,p){return s+(Number(p.monto)||0)},0)}
-function refrescar(){if(vistaAct==="cont")contab();else ficha()}
+function refrescar(){if(vistaAct==="cont")contab();else if(vistaAct==="inv")inventario();else ficha()}
 function moverMes(d){var v=$("cMes").value||hoy().slice(0,7),t=new Date(+v.slice(0,4),+v.slice(5,7)-1+d,1);$("cMes").value=t.getFullYear()+"-"+("0"+(t.getMonth()+1)).slice(-2);contab()}
 function verBtn(e,cont){
   var vb=el("button",{type:"button",class:"lnk",text:"Ver factura"});
@@ -796,6 +807,99 @@ function imprimir(a,v){
   window.print();
 }
 
+/* ===== INVENTARIO ===== */
+var prefillInv=null;
+function stockDe(p){return (D.MovInventario||[]).reduce(function(s,m){return String(m.productoId)===String(p.id)?s+(Number(m.cantidad)||0):s},0)}
+function movsDe(p){return (D.MovInventario||[]).map(function(m,i){return {m:m,i:i}}).filter(function(x){return String(x.m.productoId)===String(p.id)}).sort(function(a,b){return String(b.m.fecha).localeCompare(String(a.m.fecha))||b.i-a.i}).map(function(x){return x.m})}
+function estadoStock(p){var s=stockDe(p),mi=Number(p.minimo)||0;return s<=0?["ro","Sin stock"]:(mi>0&&s<=mi)?["am","Stock bajo"]:null}
+async function nuevoMov(p,tipo,cant,motivo,extra){
+  extra=extra||{};
+  await guardarTabla("MovInventario",{id:uid(),productoId:p.id,fecha:hoy(),tipo:tipo,cantidad:cant,motivo:motivo,egresoId:extra.egresoId||"",arregloId:"",documento:extra.documento||""});
+}
+function inventario(){
+  var box=$("invBox"),P=D.Productos||[];box.innerHTML="";
+  var f=norm($("qI").value),solo=$("soloBajo").checked;
+  var dl=$("listaFact");dl.innerHTML="";(D.Egresos||[]).filter(function(e){return e.tipoDoc==="Factura"}).forEach(function(e){dl.appendChild(el("option",{value:etqE(e)}))});
+  var rs=el("div",{class:"tarj"});
+  [["Artículos",String(P.length)],["Sin stock o bajo el mínimo",String(P.filter(estadoStock).length)]].forEach(function(r){rs.appendChild(el("div",{class:"fila"},[el("span",{text:r[0]}),el("span",{text:r[1]})]))});
+  box.appendChild(rs);formProducto(box);
+  var L=P.filter(function(p){return (!f||norm(p.nombre).indexOf(f)>=0||norm(p.codigo).indexOf(f)>=0)&&(!solo||estadoStock(p))}).sort(function(a,b){return String(a.nombre).localeCompare(String(b.nombre))});
+  if(!L.length)box.appendChild(el("p",{class:"sub",text:P.length?"No hay artículos que coincidan.":"Aún no hay artículos. Crea el primero en “Nuevo artículo”."}));
+  L.forEach(function(p){itemProducto(box,p)});
+}
+function formProducto(box){
+  var pf=prefillInv||{},d=el("details",{style:"margin:12px 0"}),b=el("div",{class:"cuerpo"});
+  if(prefillInv)d.open=true;prefillInv=null;
+  d.appendChild(el("summary",{},[el("span",{text:"Nuevo artículo"})]));
+  var nm=el("input",{required:""}),cd=el("input",{value:pf.codigo||""}),mi=el("input",{type:"number",min:"0",value:"0"}),pr=el("input",{type:"number",min:"0"}),sini=el("input",{type:"number",min:"0"});
+  var f=el("form",{class:"form"},[campo("Nombre (si es un juego o caja, anótalo aquí)",nm,"full"),campo("Código de barras (opcional)",cd),campo("Stock mínimo (para la alerta)",mi),campo("Precio de venta (opcional)",pr),campo("Stock inicial (opcional)",sini),el("div",{class:"full"},[el("button",{class:"btn",type:"submit",text:"Guardar artículo"})])]);
+  f.addEventListener("submit",hacer(async function(){
+    var n=nm.value.trim(),c=cd.value.trim();
+    if(!n){aviso("Escribe el nombre del artículo.");return}
+    if(c&&(D.Productos||[]).some(function(p){return norm(p.codigo)===norm(c)})){aviso("Ya existe un artículo con ese código de barras.");return}
+    if((D.Productos||[]).some(function(p){return norm(p.nombre)===norm(n)})&&!confirm("Ya hay un artículo con ese nombre. ¿Crear otro igual?"))return;
+    var id=uid();
+    await guardarTabla("Productos",{id:id,nombre:n,codigo:c,minimo:Number(mi.value)||0,precio:pr.value===""?"":Number(pr.value)||0});
+    var s=Math.floor(Number(sini.value)||0);if(s>0)await nuevoMov({id:id},"Entrada",s,"Stock inicial");
+    abiertos["p"+id]=true;$("qI").value="";await cargar();inventario();
+  }));
+  b.appendChild(f);d.appendChild(b);box.appendChild(d);
+}
+function itemProducto(box,p){
+  var s=stockDe(p),e=estadoStock(p),k="p"+p.id,d=el("details"),b=el("div",{class:"cuerpo"});
+  if(abiertos[k])d.open=true;d.addEventListener("toggle",function(){abiertos[k]=d.open});
+  var sm=el("summary",{},[el("span",{text:p.nombre})]);
+  if(p.codigo!==""&&p.codigo!=null)sm.appendChild(el("span",{class:"cli",text:String(p.codigo)}));
+  if(e)sm.appendChild(el("span",{class:"b "+e[0],text:e[1]}));
+  sm.appendChild(el("span",{class:"t",text:s+" u."}));d.appendChild(sm);
+  [["Código de barras",p.codigo!==""&&p.codigo!=null?String(p.codigo):"Sin código"],["Stock mínimo",String(Number(p.minimo)||0)],["Precio de venta",p.precio!==""&&p.precio!=null?peso(p.precio):"Sin precio"]].forEach(function(r){b.appendChild(el("div",{class:"fila"},[el("span",{text:r[0]}),el("span",{text:r[1]})]))});
+  b.appendChild(el("div",{class:"pg",text:"Últimos movimientos"}));
+  var M=movsDe(p).slice(0,10);if(!M.length)b.appendChild(el("p",{class:"sub",text:"Sin movimientos."}));
+  M.forEach(function(m){
+    var c=Number(m.cantidad)||0;
+    b.appendChild(el("div",{class:"fila"},[el("span",{text:fechaTxt(m.fecha)+", "+m.tipo+(m.motivo?", "+m.motivo:"")+(m.documento!==""&&m.documento!=null?", N° "+m.documento:"")}),el("span",{},[el("span",{text:(c>0?"+":"")+c}),btn("Quitar",async function(){if(!confirm("¿Quitar este movimiento? El stock se recalcula."))return;await borrarFila("MovInventario",m.id)})])]));
+  });
+  var ec=el("input",{class:"in",type:"number",min:"1",placeholder:"Cantidad",required:"","aria-label":"Cantidad que entra"}),ef=el("input",{class:"in",list:"listaFact",placeholder:"Factura (opcional)","aria-label":"Factura"}),en=el("input",{class:"in",placeholder:"Nota (opcional)","aria-label":"Nota"});
+  var fe=el("form",{class:"mini"},[ec,ef,en,el("button",{class:"btn",type:"submit",text:"Registrar entrada"})]);
+  fe.addEventListener("submit",hacer(async function(){
+    var q=Math.floor(Number(ec.value)||0);if(q<1){aviso("La cantidad debe ser al menos 1.");return}
+    var eg=(D.Egresos||[]).find(function(x){return etqE(x)===ef.value});
+    await nuevoMov(p,"Entrada",q,en.value.trim()||"Compra",{egresoId:eg?eg.id:"",documento:eg?eg.numero:ef.value.trim()});
+    abiertos[k]=true;await cargar();inventario();
+  }));
+  b.appendChild(fe);
+  var sc=el("input",{class:"in",type:"number",min:"1",placeholder:"Cantidad",required:"","aria-label":"Cantidad que sale"}),sx=el("select",{class:"in","aria-label":"Motivo"},opc(["Retiro para trabajo","Venta de mostrador","Pérdida o merma","Otro"])),sn=el("input",{class:"in",placeholder:"Nota (opcional)","aria-label":"Nota"});
+  var fs=el("form",{class:"mini"},[sc,sx,sn,el("button",{class:"btn",type:"submit",text:"Registrar salida"})]);
+  fs.addEventListener("submit",hacer(async function(){
+    var q=Math.floor(Number(sc.value)||0);if(q<1){aviso("La cantidad debe ser al menos 1.");return}
+    if(q>s&&!confirm("El stock quedaría en "+(s-q)+". ¿Registrar igual?"))return;
+    await nuevoMov(p,"Salida",-q,sx.value+(sn.value.trim()?": "+sn.value.trim():""));
+    abiertos[k]=true;await cargar();inventario();
+  }));
+  b.appendChild(fs);
+  var cc=el("input",{class:"in",type:"number",min:"0",placeholder:"Cantidad contada",required:"","aria-label":"Cantidad contada"});
+  var fc=el("form",{class:"mini"},[cc,el("button",{class:"btn",type:"submit",text:"Ajustar por conteo físico"})]);
+  fc.addEventListener("submit",hacer(async function(){
+    var n=Math.floor(Number(cc.value));if(cc.value===""||!isFinite(n)||n<0){aviso("Escribe la cantidad contada.");return}
+    var dif=n-s;if(dif===0){aviso("El conteo ya coincide con el stock.");return}
+    await nuevoMov(p,"Ajuste",dif,"Conteo físico: había "+s+", se contó "+n);
+    abiertos[k]=true;await cargar();inventario();
+  }));
+  b.appendChild(fc);
+  b.appendChild(el("div",{class:"acc"},[
+    btn("Editar artículo",async function(){
+      var n=prompt("Nombre",p.nombre);if(n===null)return;
+      var c=prompt("Código de barras (déjalo en blanco si no tiene)",p.codigo);if(c===null)return;
+      var m=prompt("Stock mínimo",p.minimo);if(m===null)return;
+      var pv=prompt("Precio de venta (opcional)",p.precio);if(pv===null)return;
+      c=c.trim();
+      if(c&&(D.Productos||[]).some(function(x){return String(x.id)!==String(p.id)&&norm(x.codigo)===norm(c)})){aviso("Ya existe otro artículo con ese código.");return}
+      await guardarTabla("Productos",Object.assign({},p,{nombre:n.trim()||p.nombre,codigo:c,minimo:Number(m)||0,precio:pv.trim()===""?"":Number(pv)||0}));
+    }),
+    btn("Eliminar artículo",async function(){if(!confirm("¿Eliminar este artículo y todo su historial de movimientos?"))return;await borrarFila("Productos",p.id)},"pel")]));
+  d.appendChild(b);box.appendChild(d);
+}
+
 /* ===== NUEVO REGISTRO ===== */
 function sigCli(){return D.Clientes.reduce(function(m,c){var n=parseInt(c.id,10);return isFinite(n)&&n>m?n:m},0)+1}
 function numCli(id){var n=parseInt(id,10);return isFinite(n)&&String(id)===String(n)?String(n).padStart(4,"0"):""}
@@ -879,6 +983,17 @@ $("formBuscar").addEventListener("submit",function(ev){
 $("fq").addEventListener("input",pintar);
 $("fm").addEventListener("change",pintar);
 $("abrirCont").addEventListener("click",function(){mostrar("cont")});
+$("abrirInv").addEventListener("click",function(){mostrar("inv")});
+$("volverIni4").addEventListener("click",function(){mostrar("inicio")});
+$("qI").addEventListener("input",function(){inventario()});
+$("soloBajo").addEventListener("change",inventario);
+$("qI").addEventListener("keydown",function(ev){
+  if(ev.key!=="Enter")return;ev.preventDefault();
+  var v=$("qI").value.trim();if(!v)return;
+  var P=D.Productos||[],p=P.find(function(x){return x.codigo!==""&&x.codigo!=null&&norm(x.codigo)===norm(v)});
+  if(p){abiertos["p"+p.id]=true;inventario()}
+  else if(!P.some(function(x){return norm(x.nombre).indexOf(norm(v))>=0})){prefillInv={codigo:v};inventario()}
+});
 $("volverIni3").addEventListener("click",function(){mostrar("inicio")});
 $("mesAnt").addEventListener("click",function(){moverMes(-1)});
 $("mesSig").addEventListener("click",function(){moverMes(1)});
