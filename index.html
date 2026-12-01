@@ -4,7 +4,7 @@
  ESTILOS (CSS): COLORES Y TEMAS, ACCESO, BARRA LATERAL Y PANTALLA PRINCIPAL, LISTAS Y FICHAS, CONTABILIDAD, IMPRESIÓN, PANTALLAS PEQUEÑAS
  PANTALLAS (HTML): ACCESO, APLICACIÓN, INICIO, PATENTES, FICHA, CONTABILIDAD, NUEVO REGISTRO
  PROGRAMA (JavaScript): CONFIGURACIÓN, ESTADO, UTILIDADES, CONEXIÓN CON EL SCRIPT, CONSULTAS DE DATOS, NAVEGACIÓN, LISTADO DE PATENTES,
-   FICHA, TRABAJOS/DOCUMENTOS/REPUESTOS, CONTABILIDAD (búsqueda, cálculo mensual, ingresos, mes y egresos), IMPRESIÓN, NUEVO REGISTRO,
+   FICHA, TRABAJOS/DOCUMENTOS/REPUESTOS, CONTABILIDAD (búsqueda, cálculo mensual, ingresos, etapa C: por cobrar y pagar, gastos fijos y exportar, mes y egresos), IMPRESIÓN, NUEVO REGISTRO,
    ACCESO Y SESIÓN, BUSCADOR DE INICIO, EVENTOS
  Para cambiar IVA, horas de sesión, medios de pago o categorías: sección CONFIGURACIÓN del programa. -->
 <head>
@@ -437,6 +437,7 @@ function costosUI(c,a){
   d.appendChild(el("summary",{},[el("span",{text:"Repuestos y terceros (se suman al total)"}),el("span",{class:"t",text:cs.length?peso(tot):""})]));
   cs.forEach(function(x){
     b.appendChild(el("div",{class:"fila"},[el("span",{text:x.tipo+": "+x.descripcion+(x.proveedor?" ("+x.proveedor+")":"")+", "+(x.documentoTipo||"")+(x.documento!==""?" N° "+x.documento:"")}),el("span",{text:peso(x.monto)})]));
+    if(x.costoReal!==""&&x.costoReal!=null)b.appendChild(el("div",{class:"notas",text:"Costo real (interno): "+peso(x.costoReal)}));
     var eg=egresoDe(x);
     if(eg){
       var cn=el("div",{}),evs=D.Evidencias.filter(function(z){return String(z.movId)===String(eg.id)});
@@ -446,8 +447,13 @@ function costosUI(c,a){
       rb.addEventListener("click",function(){mostrar("cont",{pre:{proveedor:x.proveedor||"",numero:x.documento,fecha:x.fecha}})});b.appendChild(rb);
     }
     adjuntar(b,a,x.id,["Factura","Boleta de compra","Otro"]);
-    b.appendChild(el("div",{class:"acc"},[btn("Quitar ítem",async function(){if(!confirm("¿Quitar este ítem?"))return;await borrarFila("Costos",x.id)},"pel")]));
+    b.appendChild(el("div",{class:"acc"},[btn("Anotar costo real",async function(){var m=prompt("Costo real: lo que pagaste por esto (IVA incluido)",x.costoReal||"");if(m===null)return;await guardarTabla("Costos",Object.assign({},x,{costoReal:m===""?"":Number(m)||0}))}),btn("Quitar ítem",async function(){if(!confirm("¿Quitar este ítem?"))return;await borrarFila("Costos",x.id)},"pel")]));
   });
+  var reales=cs.filter(function(x){return x.costoReal!==""&&x.costoReal!=null}),sr=reales.reduce(function(s,x){return s+(Number(x.costoReal)||0)},0);
+  if(reales.length){
+    b.appendChild(el("div",{class:"fila"},[el("span",{text:"Costos reales anotados (interno)"}),el("span",{text:peso(sr)})]));
+    b.appendChild(el("div",{class:"fila neg"},[el("span",{text:"Ganancia aprox. de la cuenta"}),el("span",{text:peso((Number(a.total)||0)-sr)})]));
+  }
   var op=function(l){return l.map(function(z){return el("option",{text:z})})},
       tp=el("select",{class:"in","aria-label":"Tipo"},op(["Repuesto","Trabajo de tercero"])),
       ds=el("input",{class:"in",placeholder:"Descripción",required:"","aria-label":"Descripción"}),
@@ -455,11 +461,12 @@ function costosUI(c,a){
       mo=el("input",{class:"in",type:"number",min:"1",placeholder:"Monto cobrado (IVA incl.)",required:"","aria-label":"Monto"}),
       dt=el("select",{class:"in","aria-label":"Documento"},op(["Factura","Boleta","Sin documento"])),
       dn=el("input",{class:"in",placeholder:"N° documento","aria-label":"N° de documento"}),
-      fv=el("input",{class:"in",list:"listaFact",placeholder:"Vincular factura (opcional, se enlaza sola por el N°)","aria-label":"Vincular factura registrada"});
-  var f=el("form",{class:"mini"},[tp,ds,pv,mo,dt,dn,fv,el("button",{class:"btn",type:"submit",text:"Agregar ítem"})]);
+      fv=el("input",{class:"in",list:"listaFact",placeholder:"Vincular factura (opcional, se enlaza sola por el N°)","aria-label":"Vincular factura registrada"}),
+      cr=el("input",{class:"in",type:"number",min:"0",placeholder:"Costo real pagado (opcional)","aria-label":"Costo real pagado"});
+  var f=el("form",{class:"mini"},[tp,ds,pv,mo,dt,dn,fv,cr,el("button",{class:"btn",type:"submit",text:"Agregar ítem"})]);
   f.addEventListener("submit",hacer(async function(){
     var eg=(D.Egresos||[]).find(function(e){return etqE(e)===fv.value});
-    await guardarTabla("Costos",{id:uid(),arregloId:a.id,tipo:tp.value,descripcion:ds.value.trim(),proveedor:pv.value.trim()||(eg?eg.proveedor:""),monto:Number(mo.value),documentoTipo:eg?"Factura":dt.value,documento:dn.value.trim()||(eg?eg.numero:""),fecha:hoy(),egresoId:eg?eg.id:""});
+    await guardarTabla("Costos",{id:uid(),arregloId:a.id,tipo:tp.value,descripcion:ds.value.trim(),proveedor:pv.value.trim()||(eg?eg.proveedor:""),monto:Number(mo.value),documentoTipo:eg?"Factura":dt.value,documento:dn.value.trim()||(eg?eg.numero:""),fecha:hoy(),egresoId:eg?eg.id:"",costoReal:cr.value===""?"":Number(cr.value)||0});
     abiertos[k]=true;await cargar();ficha();
   }));
   b.appendChild(f);d.appendChild(b);c.appendChild(d);
@@ -608,6 +615,96 @@ function itemIngreso(b,i){
   d.appendChild(c);b.appendChild(d);
 }
 
+/* ===== CONTABILIDAD: ETAPA C (por cobrar y pagar, medios de pago, gastos fijos, exportar) ===== */
+function ivaIncl(m){return m-Math.round(m/(1+IVA))}
+function exentoDe(id){var a=D.Arreglos.find(function(r){return String(r.id)===String(id)});return !!a&&si(a.exento)}
+function porCobrar(){
+  var L=D.Vehiculos.map(function(v){return {v:v,s:saldoV(v)}}).filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s});
+  return {total:L.reduce(function(t,x){return t+x.s},0),lista:L};
+}
+function porCobrarPagar(box,pc,E){
+  var d=el("details",{style:"margin:12px 0"}),b=el("div",{class:"cuerpo"}),hoyS=hoy(),
+      pp=E.filter(function(e){return (Number(e.total)||0)-pagadoE(e)>0}).sort(function(x,y){return String(x.vencimiento||"9999").localeCompare(String(y.vencimiento||"9999"))});
+  d.appendChild(el("summary",{},[el("span",{text:"Por cobrar y por pagar"}),el("span",{class:"t",text:pc.lista.length+" clientes, "+pp.length+" facturas"})]));
+  b.appendChild(el("div",{class:"pg",text:"Clientes que deben"}));
+  if(!pc.lista.length)b.appendChild(el("p",{class:"sub",text:"Ningún cliente tiene saldo pendiente."}));
+  pc.lista.forEach(function(x){var bt=el("button",{type:"button",class:"lnk",text:x.v.patente+", "+cli(x.v)});bt.addEventListener("click",function(){mostrar("ficha",x.v.id)});b.appendChild(el("div",{class:"fila"},[bt,el("span",{text:peso(x.s)})]))});
+  b.appendChild(el("div",{class:"pg",text:"Proveedores por pagar"}));
+  if(!pp.length)b.appendChild(el("p",{class:"sub",text:"No hay facturas pendientes con proveedores."}));
+  pp.forEach(function(e){
+    var venc=e.vencimiento&&String(e.vencimiento).slice(0,10)<hoyS,bt=el("button",{type:"button",class:"lnk",text:e.proveedor+(e.numero!==""?" N° "+e.numero:"")});
+    bt.addEventListener("click",function(){irMes(String(e.fecha).slice(0,7),"e"+e.id)});
+    var der=[];if(e.vencimiento)der.push(el("span",{class:"b "+(venc?"ro":"am"),text:(venc?"Vencida ":"Vence ")+fechaTxt(e.vencimiento)}));
+    der.push(el("span",{text:peso((Number(e.total)||0)-pagadoE(e))}));
+    b.appendChild(el("div",{class:"fila"},[bt,el("span",{},der)]));
+  });
+  d.appendChild(b);box.appendChild(d);
+}
+function ingresosPorMedio(box,mes){
+  var m={},d=el("details",{style:"margin:12px 0"}),b=el("div",{class:"cuerpo"});
+  D.Pagos.concat(D.IngresosManuales||[]).forEach(function(x){if(String(x.fecha).slice(0,7)!==mes)return;var k=x.medio||"Otro";m[k]=(m[k]||0)+(Number(x.monto)||0)});
+  d.appendChild(el("summary",{},[el("span",{text:"Ingresos por medio de pago"})]));
+  var ks=Object.keys(m).sort();if(!ks.length)b.appendChild(el("p",{class:"sub",text:"Sin ingresos en este mes."}));
+  ks.forEach(function(k){b.appendChild(el("div",{class:"fila"},[el("span",{text:k}),el("span",{text:peso(m[k])})]))});
+  d.appendChild(b);box.appendChild(d);
+}
+function gastosFijos(box,mes){
+  var G=D.GastosFijos||[],d=el("details",{style:"margin:12px 0"}),b=el("div",{class:"cuerpo"}),
+      fechaMes=mes===hoy().slice(0,7)?hoy():mes+"-01",
+      ya=function(g){return (D.Egresos||[]).some(function(e){return String(e.fecha).slice(0,7)===mes&&e.notas==="Gasto fijo: "+g.nombre})},
+      agregar=async function(g){await guardarTabla("Egresos",{id:uid(),fecha:fechaMes,proveedor:g.proveedor||g.nombre,tipoDoc:"Sin documento",numero:"",categoria:g.categoria,total:Number(g.monto)||0,iva:0,exenta:false,vencimiento:"",notas:"Gasto fijo: "+g.nombre})};
+  if(abiertos.gf)d.open=true;d.addEventListener("toggle",function(){abiertos.gf=d.open});
+  d.appendChild(el("summary",{},[el("span",{text:"Gastos fijos del mes"})]));
+  if(!G.length)b.appendChild(el("p",{class:"sub",text:"Aún no tienes gastos fijos. Agrega arriendo, luz, agua o internet una sola vez y cada mes los sumas con un clic."}));
+  G.forEach(function(g){
+    b.appendChild(el("div",{class:"fila"},[el("span",{text:g.nombre+" ("+g.categoria+")"}),el("span",{text:peso(g.monto)})]));
+    b.appendChild(el("div",{class:"acc",style:"margin-top:4px"},[
+      ya(g)?el("span",{class:"b ve",text:"Ya agregado en este mes"}):btn("Agregar a este mes",function(){return agregar(g)}),
+      btn("Editar monto",async function(){var m=prompt("Monto habitual",g.monto);if(m===null)return;await guardarTabla("GastosFijos",Object.assign({},g,{monto:Number(m)||0}))}),
+      btn("Quitar de la lista",async function(){if(!confirm("¿Quitar este gasto fijo de la lista?"))return;await borrarFila("GastosFijos",g.id)},"pel")]));
+  });
+  if(G.some(function(g){return !ya(g)}))b.appendChild(el("div",{class:"acc"},[btn("Agregar todos los pendientes de este mes",async function(){for(var i=0;i<G.length;i++)if(!ya(G[i]))await agregar(G[i])})]));
+  var nm=el("input",{required:""}),ct=el("select",{},opc(CATEGORIAS)),pv=el("input",{}),mo=el("input",{type:"number",min:"1",required:""});
+  var f=el("form",{class:"form"},[campo("Nombre (ej. Arriendo)",nm),campo("Categoría",ct),campo("Proveedor (opcional)",pv),campo("Monto habitual",mo),el("div",{class:"full"},[el("button",{class:"btn",type:"submit",text:"Guardar gasto fijo"})])]);
+  f.addEventListener("submit",hacer(async function(){
+    await guardarTabla("GastosFijos",{id:uid(),nombre:nm.value.trim(),categoria:ct.value,proveedor:pv.value.trim(),monto:Number(mo.value)||0});
+    abiertos.gf=true;await cargar();contab();
+  }));
+  b.appendChild(el("div",{class:"pg",text:"Nuevo gasto fijo"}));b.appendChild(f);d.appendChild(b);box.appendChild(d);
+}
+function filasMes(mes){
+  var F=[];
+  D.Pagos.forEach(function(p){if(String(p.fecha).slice(0,7)!==mes)return;
+    var ar=D.Arreglos.find(function(r){return String(r.id)===String(p.arregloId)}),v=ar&&D.Vehiculos.find(function(x){return String(x.id)===String(ar.vehiculoId)}),m=Number(p.monto)||0;
+    F.push(["Ingreso",p.fecha,v?v.patente+" "+cli(v):"Cuenta eliminada",p.documento,p.medio,m,exentoDe(p.arregloId)?0:ivaIncl(m),""])});
+  (D.IngresosManuales||[]).forEach(function(i){if(String(i.fecha).slice(0,7)!==mes)return;var m=Number(i.monto)||0;F.push(["Ingreso manual",i.fecha,i.descripcion,i.documento,i.medio,m,si(i.exento)?0:ivaIncl(m),""])});
+  (D.Egresos||[]).forEach(function(e){if(String(e.fecha).slice(0,7)!==mes)return;var t=Number(e.total)||0,pa=pagadoE(e);F.push(["Egreso",e.fecha,e.proveedor,e.numero,e.categoria,t,Number(e.iva)||0,t>0&&pa>=t?"Pagada":pa>0?"Abonada":"Pendiente"])});
+  return F.sort(function(a,b){return String(a[1]).localeCompare(String(b[1]))});
+}
+function exportarMes(mes,R){
+  var q=function(v){v=String(v==null?"":v);return /[;"\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},
+      L=[["Tipo","Fecha","Detalle","N° documento","Medio o categoría","Total (IVA incl.)","IVA","Estado"]].concat(filasMes(mes).map(function(f){return [f[0],fechaTxt(f[1]),f[2],f[3],f[4],f[5],f[6],f[7]]}));
+  L.push([]);
+  [["Ingresos (IVA incluido)",R.ing],["Egresos (IVA incluido)",R.egr],["Balance",R.ing-R.egr],["IVA de ventas (débito)",R.deb],["IVA de facturas de compra (crédito)",R.cred],["Saldo a favor del mes anterior",R.rem],["IVA estimado a pagar",R.pagar]].forEach(function(r){L.push(["Resumen","",r[0],"","",r[1],"",""])});
+  var txt="﻿"+L.map(function(r){return r.map(q).join(";")}).join("\r\n"),u=URL.createObjectURL(new Blob([txt],{type:"text/csv;charset=utf-8"})),a=el("a",{href:u,download:"taller-"+mes+".csv"});
+  document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
+}
+function imprimirMes(mes,R){
+  var im=$("impr"),F=filasMes(mes);im.innerHTML="";
+  function tabla(t,f){var tb=el("table",{});f.forEach(function(r){tb.appendChild(el("tr",{class:r[2]||""},[el("td",{text:r[0]}),el("td",{text:r[1]})]))});im.appendChild(el("h2",{text:t}));im.appendChild(tb)}
+  im.appendChild(el("div",{class:"cab"},[el("img",{src:"logo.png",alt:""}),el("div",{},[el("h1",{text:"Resumen contable"}),el("div",{text:nombreMes(mes)})])]));
+  tabla("Resumen",[["Ingresos (IVA incluido)",peso(R.ing)],["Egresos (IVA incluido)",peso(R.egr)],["Balance",peso(R.ing-R.egr),"tot"],["IVA de ventas (débito)",peso(R.deb)],["IVA de facturas de compra (crédito)",peso(R.cred)],["Saldo a favor del mes anterior",peso(R.rem)],["IVA estimado a pagar",peso(R.pagar),"tot"]]);
+  tabla("Ingresos",F.filter(function(f){return f[0]!=="Egreso"}).map(function(f){return [fechaTxt(f[1])+", "+f[2]+", "+f[4]+(f[3]!==""?", N° "+f[3]:""),peso(f[5])]}));
+  tabla("Egresos",F.filter(function(f){return f[0]==="Egreso"}).map(function(f){return [fechaTxt(f[1])+", "+f[2]+(f[3]!==""?" N° "+f[3]:"")+", "+f[4]+", "+f[7],peso(f[5])]}));
+  im.appendChild(el("p",{class:"nota",text:"Estimación para ordenar las cuentas; confirma los montos con tu contador."}));
+  window.print();
+}
+function acciones(box,mes,R){
+  var a=el("div",{class:"acc",style:"margin:12px 0"}),c=el("button",{type:"button",class:"lnk",text:"Descargar mes (Excel)"}),p=el("button",{type:"button",class:"lnk",text:"Imprimir resumen del mes"});
+  c.addEventListener("click",function(){exportarMes(mes,R)});p.addEventListener("click",function(){imprimirMes(mes,R)});
+  a.appendChild(c);a.appendChild(p);box.appendChild(a);
+}
+
 /* ===== CONTABILIDAD: PANTALLA DEL MES Y EGRESOS ===== */
 function contab(){
   var box=$("contBox"),E=D.Egresos||[];box.innerHTML="";
@@ -616,11 +713,11 @@ function contab(){
       del=E.filter(function(e){return String(e.fecha).slice(0,7)===mes}).sort(function(a,b){return String(b.fecha).localeCompare(String(a.fecha))});
   del.forEach(function(e){tot+=Number(e.total)||0;iva+=Number(e.iva)||0});
   E.forEach(function(e){pend+=Math.max(0,(Number(e.total)||0)-pagadoE(e))});
-  var CM=calcMeses(),R=CM[mes]||{ing:0,egr:0,deb:0,cred:0,rem:0,pagar:0,remSig:0},rs=el("div",{class:"tarj"});
-  [["Ingresos (IVA incluido)",peso(R.ing)],["Egresos (IVA incluido)",peso(R.egr)],["Balance",peso(R.ing-R.egr)],["IVA de ventas (débito)",peso(R.deb)],["IVA de facturas de compra (crédito)",peso(R.cred)],["Saldo a favor del mes anterior",peso(R.rem)],["IVA estimado a pagar",peso(R.pagar),1],["Pendiente con proveedores (todos los meses)",peso(pend)]].forEach(function(r){rs.appendChild(el("div",{class:"fila"+(r[2]?" neg":"")},[el("span",{text:r[0]}),el("span",{text:r[1]})]))});
+  var pc=porCobrar(),CM=calcMeses(),R=CM[mes]||{ing:0,egr:0,deb:0,cred:0,rem:0,pagar:0,remSig:0},rs=el("div",{class:"tarj"});
+  [["Ingresos (IVA incluido)",peso(R.ing)],["Egresos (IVA incluido)",peso(R.egr)],["Balance",peso(R.ing-R.egr)],["IVA de ventas (débito)",peso(R.deb)],["IVA de facturas de compra (crédito)",peso(R.cred)],["Saldo a favor del mes anterior",peso(R.rem)],["IVA estimado a pagar",peso(R.pagar),1],["Por cobrar a clientes (todos los meses)",peso(pc.total)],["Pendiente con proveedores (todos los meses)",peso(pend)]].forEach(function(r){rs.appendChild(el("div",{class:"fila"+(r[2]?" neg":"")},[el("span",{text:r[0]}),el("span",{text:r[1]})]))});
   if(R.remSig>0)rs.appendChild(el("p",{class:"notas",text:"Saldo a favor que pasa al mes siguiente: "+peso(R.remSig)}));
   rs.appendChild(el("p",{class:"notas",text:"Estimación para ordenarte; confirma los montos con tu contador."}));
-  box.appendChild(rs);formIngreso(box);ingresosLista(box,mes);formEgreso(box);
+  box.appendChild(rs);acciones(box,mes,R);porCobrarPagar(box,pc,E);ingresosPorMedio(box,mes);gastosFijos(box,mes);formIngreso(box);ingresosLista(box,mes);formEgreso(box);
   if(!del.length)box.appendChild(el("p",{class:"sub",text:"No hay egresos registrados en este mes."}));
   del.forEach(function(e){itemEgreso(box,e)});
   historial(box,CM);
